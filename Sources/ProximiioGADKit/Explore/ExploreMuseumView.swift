@@ -41,6 +41,9 @@ enum ExploreTab: CaseIterable, Identifiable {
 
 struct ExploreMuseumView: View {
     let venue: VenueService
+    /// Called with a gallery's POI id when the visitor taps "Play video" on its card. `nil` hides the
+    /// button; the host app plays the gallery's video (Nagarro, 2026-11-30).
+    let onPlayVideo: ((String) -> Void)?
 
     @StateObject private var session: ProximiioMapSession
     @State private var mapLayers = JourneyMapLayers()
@@ -67,8 +70,9 @@ struct ExploreMuseumView: View {
     @State private var isRevealed: Bool
     @State private var opened = ContinuousClock.now
 
-    init(venue: VenueService) {
+    init(venue: VenueService, onPlayVideo: ((String) -> Void)? = nil) {
         self.venue = venue
+        self.onPlayVideo = onPlayVideo
         _isRevealed = State(initialValue: venue.settings.exploreMapRevealMaximumSeconds <= 0)
         _session = StateObject(wrappedValue: MapStyle.session(sdk: venue.sdk, options: MapStyle.exploreOptions(settings: venue.settings), galleryIcons: true,
                                                           venueIcons: venue.settings.usesVenueAmenityIcons))
@@ -88,7 +92,8 @@ struct ExploreMuseumView: View {
                 .animation(.easeInOut(duration: 0.25), value: isRevealed)
             MapLoadingSpinner(session: session, timeout: venue.settings.mapLoadingTimeout, isBusy: !isRevealed)
             if panel == nil, let selected {
-                ExploreCallout(item: selected, session: session, icons: amenityIcons, target: ExploreCalloutLayout.target(in: mapSize)) {
+                ExploreCallout(item: selected, session: session, icons: amenityIcons,
+                               target: ExploreCalloutLayout.target(in: mapSize), onPlayVideo: onPlayVideo) {
                     self.selected = nil
                 }
                 .ignoresSafeArea(edges: .bottom)
@@ -98,6 +103,9 @@ struct ExploreMuseumView: View {
                 header
                 Spacer()
             }
+            // The floor changer stays above the open panel, so the level buttons are always usable
+            // (Nagarro, 2026-11-30: the Spaces panel covered the lowest level button).
+            .zIndex(1)
             if let panel {
                 panelView(panel)
                     .transition(.move(edge: .bottom))
@@ -315,7 +323,7 @@ struct ExploreMuseumView: View {
                 }
                 .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity)
-                .frame(height: proxy.size.height * (panel == .legend ? 0.62 : 0.72))
+                .frame(height: proxy.size.height * (panel == .legend ? venue.settings.exploreLegendPanelHeightFraction : venue.settings.exploreListPanelHeightFraction))
                 .glassSurface(UnevenRoundedRectangle(topLeadingRadius: 40, topTrailingRadius: 40), strength: .frosted)
             }
         }
@@ -591,6 +599,8 @@ private struct ExploreCallout: View {
     let icons: [String: UIImage]
     /// Where the place goes (`ExploreCalloutLayout.target(in:)`).
     let target: CGPoint
+    /// Shows a "Play video" button on a gallery's card when set (threaded from `ProximiExploreView`).
+    let onPlayVideo: ((String) -> Void)?
     let onClose: () -> Void
 
     var body: some View {
@@ -616,7 +626,7 @@ private struct ExploreCallout: View {
                 .foregroundStyle(Palette.ink)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-                ExploreCard(item: item, icons: icons, onClose: onClose)
+                ExploreCard(item: item, icons: icons, onPlayVideo: onPlayVideo, onClose: onClose)
                     .padding(.horizontal, 32)
                     .frame(maxWidth: .infinity)
                     .frame(height: max(0, cardBottom), alignment: .bottom)
@@ -674,19 +684,49 @@ enum ExploreCalloutLayout {
 private struct ExploreCard: View {
     let item: ExploreItem
     let icons: [String: UIImage]
+    /// Set for a gallery with a "Play video" button; its action gets the gallery's id.
+    let onPlayVideo: ((String) -> Void)?
     let onClose: () -> Void
 
+    /// The gallery's POI id when the card is a gallery and a video action is set. The host app maps
+    /// it to the video (Nagarro, 2026-11-30: `poi_id`).
+    private var videoPOIID: String? {
+        guard onPlayVideo != nil, item.kind == .space else { return nil }
+        return item.id
+    }
+
     var body: some View {
-        HStack(spacing: 14) {
-            if item.kind != .highlight {
-                ExploreIcon(item: item, icons: icons)
+        VStack(spacing: 12) {
+            HStack(spacing: 14) {
+                if item.kind != .highlight {
+                    ExploreIcon(item: item, icons: icons)
+                }
+                ExploreText(item: item, isCard: true)
+                Spacer(minLength: 8)
+                Text(GuidanceText.floorLabel(item.level)).textStyle(.bodyBold)
             }
-            ExploreText(item: item, isCard: true)
-            Spacer(minLength: 8)
-            Text(GuidanceText.floorLabel(item.level)).textStyle(.bodyBold)
+            .padding(.trailing, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let videoPOIID {
+                Button {
+                    FieldLog.log("explore: play video · poi \(videoPOIID)")
+                    onPlayVideo?(videoPOIID)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill").font(.system(size: 13, weight: .semibold))
+                        Text("Play video", bundle: .localized).textStyle(.bodyBold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .foregroundStyle(Palette.white)
+                    .background(Palette.ink, in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("explorePlayVideo")
+            }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 36)
+        .padding(.horizontal, 16)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {

@@ -1256,6 +1256,16 @@
         }
       }
     },
+    "Play video" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تشغيل الفيديو"
+          }
+        }
+      }
+    },
     "Please find a host that can help pair it for you." : {
       "localizations" : {
         "ar" : {

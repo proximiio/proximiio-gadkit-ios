@@ -1152,6 +1152,22 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.77.0 (2026-11-30)
+
+- New: `ProximiExploreView(sdk:settings:onPlayVideo:)`. The `onPlayVideo` closure, when set, adds a
+  "Play video" button to a gallery's card on the Explore map. The button passes the gallery's POI id
+  (`id`); the host app plays the video (Nagarro, 2026-11-30). `nil` hides the button, so a
+  host app that does not set it is unchanged. The button shows only on a gallery's card, not on a
+  highlight's or an amenity's.
+- New: `GADSettings.exploreListPanelHeightFraction` (default `0.62`) and
+  `exploreLegendPanelHeightFraction` (default `0.62`), the fraction of the map height the Explore
+  Museum list and legend panels take. The list panel was `0.72` up to 1.76.0.
+- Changed by default: the Explore Museum Spaces, Highlights and Amenities panel is shorter, and the
+  floor changer stays above the open panel, so the level buttons are always usable (Nagarro,
+  2026-11-30: the Spaces panel covered the lowest level button).
+- Field log: `explore: play video · gallery <id>` when the visitor taps the button.
+- Not changed: the journey map.
+
 ### 1.76.0 (2026-11-27)
 
 - Explore map (`ProximiExploreView`): the map stays hidden under its spinner until the map library
