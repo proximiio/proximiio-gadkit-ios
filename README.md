@@ -1152,6 +1152,17 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.78.0 (2026-11-30)
+
+- Changed by default: on the Explore Museum map the open list or legend panel stays under the floor
+  changer, so every level button is usable while the changer is open. Up to 1.77.0 the panel's top
+  could sit behind the lowest level buttons and the close chevron when the changer was open, and only
+  the floor changer's layer order kept them tappable (Nagarro, 2026-11-30).
+- The panel keeps its height (`exploreListPanelHeightFraction` / `exploreLegendPanelHeightFraction`)
+  while the floor changer is closed, and shrinks to clear it while it is open, following the changer's
+  bottom edge. The fix measures the changer, so it holds on every screen size and level count.
+- Not changed: the journey map, and the panel's height while the floor changer is closed.
+
 ### 1.77.0 (2026-11-30)
 
 - New: `ProximiExploreView(sdk:settings:onPlayVideo:)`. The `onPlayVideo` closure, when set, adds a
@@ -1165,7 +1176,7 @@ dependencies; the entry says what to change. Entries before 1.0.0 name the types
 - Changed by default: the Explore Museum Spaces, Highlights and Amenities panel is shorter, and the
   floor changer stays above the open panel, so the level buttons are always usable (Nagarro,
   2026-11-30: the Spaces panel covered the lowest level button).
-- Field log: `explore: play video · gallery <id>` when the visitor taps the button.
+- Field log: `explore: play video · poi <id>` when the visitor taps the button.
 - Not changed: the journey map.
 
 ### 1.76.0 (2026-11-27)

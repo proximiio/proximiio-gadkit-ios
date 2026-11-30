@@ -69,6 +69,9 @@ struct ExploreMuseumView: View {
     /// The map is on screen (`GADSettings.exploreMapRevealMaximumSeconds`).
     @State private var isRevealed: Bool
     @State private var opened = ContinuousClock.now
+    /// The bottom of the floor changer in `rootSpace`. The panel stays under it, so every level button
+    /// is usable when the changer is open (Nagarro, 2026-11-30: the panel covered the lowest button).
+    @State private var floorChangerBottom: CGFloat = 0
 
     init(venue: VenueService, onPlayVideo: ((String) -> Void)? = nil) {
         self.venue = venue
@@ -80,6 +83,11 @@ struct ExploreMuseumView: View {
 
     /// The map area under the level title and above the tab bar.
     private let mapInsets = UIEdgeInsets(top: 130, left: 30, bottom: 120, right: 30)
+
+    /// The screen's coordinate space, so the panel can read the floor changer's position.
+    private static let rootSpace = "exploreRoot"
+    /// The gap the panel keeps under the floor changer when it is open.
+    private static let floorChangerGap: CGFloat = 12
 
     var body: some View {
         ZStack {
@@ -117,6 +125,7 @@ struct ExploreMuseumView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
+        .coordinateSpace(name: Self.rootSpace)
         .animation(.easeInOut(duration: 0.25), value: panel)
         .animation(.easeInOut(duration: 0.2), value: selected)
         .task { await start() }
@@ -160,6 +169,7 @@ struct ExploreMuseumView: View {
             // Shown once the museum's levels are known, so its menu is never empty.
             if !catalog.levels.isEmpty {
                 floorChanger
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.rootSpace)).maxY } action: { floorChangerBottom = $0 }
             }
         }
         .foregroundStyle(Palette.ink)
@@ -282,6 +292,12 @@ struct ExploreMuseumView: View {
 
     private func panelView(_ panel: ExplorePanel) -> some View {
         GeometryReader { proxy in
+            let fraction = panel == .legend ? venue.settings.exploreLegendPanelHeightFraction : venue.settings.exploreListPanelHeightFraction
+            // The panel fills its share of the map, but never rises over the floor changer, so its level
+            // buttons stay usable when it is open. The panel follows the changer's animated edge, since it
+            // reads its measured bottom (Nagarro, 2026-11-30).
+            let limitFromFloorChanger = proxy.size.height - (floorChangerBottom - proxy.frame(in: .named(Self.rootSpace)).minY) - Self.floorChangerGap
+            let panelHeight = min(proxy.size.height * fraction, max(0, limitFromFloorChanger))
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 0) {
@@ -323,7 +339,7 @@ struct ExploreMuseumView: View {
                 }
                 .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity)
-                .frame(height: proxy.size.height * (panel == .legend ? venue.settings.exploreLegendPanelHeightFraction : venue.settings.exploreListPanelHeightFraction))
+                .frame(height: panelHeight)
                 .glassSurface(UnevenRoundedRectangle(topLeadingRadius: 40, topTrailingRadius: 40), strength: .frosted)
             }
         }
