@@ -456,6 +456,16 @@ public struct GADSettings: Equatable, Sendable {
 
     // MARK: Venue data
 
+    /// `true` lets the SDK revalidate the venue features when a map opens: one conditional request for
+    /// the whole feature collection per map load (`ProximiioConfiguration.revalidatesFeatures`, SDK
+    /// 6.0.0-beta.76), down from one request per page. `false` sends no such request and trusts the
+    /// audit feed: the features come from the store and the feed, and the SDK downloads the whole
+    /// collection only on a first install, an empty or incomplete store, or a `410` from the feed.
+    /// Set `false` only where the feed is known to deliver every feature edit. The default `true` suits
+    /// any backend, including a feed that may miss an edit; this app sets `false` for its production
+    /// (DCT) build, whose feed positions records by store time and persists undelivered records.
+    public var revalidatesFeatures = true
+
     /// No effect since 1.8.0. The screens follow `Proximiio.venueDataChanges()`, and the SDK's audit
     /// sync brings the changed features (`ProximiioConfiguration.syncInterval`).
     @available(*, deprecated, message: "No effect: the venue data follows Proximiio.venueDataChanges(). Set ProximiioConfiguration.syncInterval instead.")

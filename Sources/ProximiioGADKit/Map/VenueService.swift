@@ -70,6 +70,10 @@ final class VenueService {
         // map holds a grey dot at the last fix before the zone (SDK 6.0.0-beta.64). The relay's
         // `private` reaches the SDK through `WristbandSession.forwardPrivacy(to:)`.
         configuration.withholdsPositionsInPrivacyZones = true
+        // `false` trusts the audit feed and drops the per-map-open feature revalidation; `true` keeps
+        // one conditional request per map open (SDK 6.0.0-beta.76). The host decides per backend
+        // (`GADSettings.revalidatesFeatures`); the default is `true`.
+        configuration.revalidatesFeatures = backend.settings.revalidatesFeatures
         return configuration
     }
 

@@ -1152,6 +1152,27 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.79.0 (2026-12-01)
+
+Breaking: `proximiio-sdk-ios-binary` 6.0.0-beta.76 and `proximiio-map-ios-binary` 6.0.0-beta.69. A
+host app that depends on the packages moves to these versions. Map 6.0.0-beta.69 changes only its SDK
+pin: each map binary pins one SDK version exactly. The move needs no source change (SDK MIGRATION
+beta.75 → beta.76).
+
+- New: `GADSettings.revalidatesFeatures` (default `true`), passed to
+  `ProximiioConfiguration.revalidatesFeatures` (SDK 6.0.0-beta.76). `true`: when a map opens, the SDK
+  sends one conditional request for the whole feature collection instead of one request per page
+  (about 16 down to 1). `false`: the SDK sends no such request and trusts the audit feed; the features
+  come from the store and the feed. Set `false` only where the feed delivers every feature edit. A
+  host app that keeps the default is unchanged except for the request count.
+- ⚠️ Changed by the SDK, with the default too: when the stored features become incomplete — a `410`
+  from the feed, a reset, a feature without usable geometry, or a recreated store — the SDK starts one
+  full feature download by itself in the background, if the app loaded the route network in this run
+  and its token is not rejected. Up to now the features stayed partial until the host loaded the route
+  network again.
+- Not changed: a host app that keeps `revalidatesFeatures` at `true` keeps the per-map-open request;
+  the screens and every other default.
+
 ### 1.78.0 (2026-11-30)
 
 - Changed by default: on the Explore Museum map the open list or legend panel stays under the floor
