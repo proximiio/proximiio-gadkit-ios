@@ -65,6 +65,12 @@ final class VenueService {
         configuration.visitorReportingEnabled = true
         configuration.geofenceExitDelay = backend.settings.geofenceExitDelay
         configuration.privacyZoneExitDelay = backend.settings.privacyZoneExitDelay
+        // No distance band outside a geofence before the exit: GAD's artwork polygons are close, so the
+        // SDK's default band (circle 20 %, polygon 2 m) left them without an exit. The `geofenceExitDelay`
+        // above still filters jitter (Annina / DCT, 2026-12-02). A host using `ProximiMapView` sets these
+        // on its own SDK (`ProximiioConfiguration.withGADGeofencing`).
+        configuration.geofenceCircleExitTolerance = backend.settings.geofenceCircleExitTolerance
+        configuration.geofencePolygonExitToleranceMeters = backend.settings.geofencePolygonExitToleranceMeters
         configuration.positioning.barriers = backend.settings.positionBarriers
         // In a privacy zone `positions()` yields no fix and positioning counts as available, so the
         // map holds a grey dot at the last fix before the zone (SDK 6.0.0-beta.64). The relay's

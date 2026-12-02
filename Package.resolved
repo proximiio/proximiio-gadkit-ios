@@ -1,5 +1,5 @@
 {
-  "originHash" : "3ded4bedd08628b185426aae8e7578757ea9163523a4358a2ed49cfaaddadb21",
+  "originHash" : "7a533d35aded3b93af79d8a18b6f5aa0550df573cb53f5b3d8c5580ec3632615",
   "pins" : [
     {
       "identity" : "lottie-spm",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/proximiio/proximiio-map-ios-binary",
       "state" : {
-        "revision" : "b1743eb267c0d24a642a70b558a6bf1c17886dd2",
-        "version" : "6.0.0-beta.69"
+        "revision" : "72d6dad601203a8ff9c6ecdb29242aa18bccb083",
+        "version" : "6.0.0-beta.70"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/proximiio/proximiio-sdk-ios-binary",
       "state" : {
-        "revision" : "17574db7b318f2bdd88a60bbf32f242ced592164",
-        "version" : "6.0.0-beta.76"
+        "revision" : "de62da69cc9adb0fe0b1f1fb43de4956b9dd9e06",
+        "version" : "6.0.0-beta.77"
       }
     }
   ],

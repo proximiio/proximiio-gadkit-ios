@@ -373,6 +373,27 @@ ambiguous since SDK 6.0.0-beta.70; call it.
 when a paused journey resumes, so `geofenceEntered` and the geofence notification also come for a
 geofence the visitor is already in. `ProximiMapView` opens no geofence stream.
 
+### Geofence exit tolerance on the host's SDK
+
+`ProximiMapView` and `ProximiExploreView` run on the host app's SDK, so the GAD geofence values
+`ProximiMap` sets do not reach them. GAD's artwork geofences are close together, so a host that acts on
+the SDK's geofence enter and exit events (or on arrivals it derives from them) sets the exit band to 0 and
+keeps the 5 s exit delay, in its **own** `ProximiioConfiguration` (SDK 6.0.0-beta.77):
+
+```swift
+// helper
+let configuration = ProximiioConfiguration(token: token).withGADGeofencing()
+
+// by hand
+var configuration = ProximiioConfiguration(token: token)
+configuration.geofenceCircleExitTolerance = 0
+configuration.geofencePolygonExitToleranceMeters = 0
+configuration.geofenceExitDelay = 5
+```
+
+`withGADGeofencing(_:)` reads the values from `GADSettings` (the defaults are GAD's: both tolerances 0, the
+exit delay 5 s). `ProximiMap` applies the same values, so both paths behave alike.
+
 ### Routing to a place
 
 The host app sets `destination` to route the visitor to a place at once, for example the place of the
@@ -1151,6 +1172,23 @@ xcodebuild test -scheme ProximiioGADKit-Package -destination 'platform=iOS Simul
 Every version is a git tag. **Breaking** marks a change that needs a change in the host app's code or
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
+
+### 1.82.0 (2026-12-02)
+
+Breaking: `proximiio-sdk-ios-binary` 6.0.0-beta.77 and `proximiio-map-ios-binary` 6.0.0-beta.70. A host
+app bumps both.
+
+- Geofence exits have no distance band for GAD. `GADSettings.geofenceCircleExitTolerance` (a fraction of
+  the radius) and `GADSettings.geofencePolygonExitToleranceMeters` (metres beyond the ring) default to `0`
+  and are passed to `ProximiioConfiguration` where `geofenceExitDelay` is set (`ProximiMap`). The 5 s
+  `geofenceExitDelay` stays, so an exit is reported 5 s after the position leaves the geofence. GAD's
+  artwork polygons are close — 74 of 83 within 2 m of a neighbour — so the SDK's default band (circle
+  20 %, polygon 2 m) left them without an exit (Annina / DCT, infra DOC-15, 2026-12-02).
+- A host that shows `ProximiMapView` or `ProximiExploreView` runs on its own SDK, so it sets these on its
+  own `ProximiioConfiguration`: the helper `ProximiioConfiguration.withGADGeofencing(_:)`, or the two
+  settings by hand. See [Geofence exit tolerance on the host's SDK](#geofence-exit-tolerance-on-the-hosts-sdk).
+- Not changed: the `onPlayVideo` of 1.80.0, the AR badge of 1.81.0, the r8 fix of 1.81.1, and every other
+  default. The SDK beta.77 adds the two settings; map beta.70 is the re-pin to it, no map logic change.
 
 ### 1.81.1 (2026-12-02)
 

@@ -64,6 +64,19 @@ public struct GADSettings: Equatable, Sendable {
     /// a privacy zone comes after this time. `nil` uses `geofenceExitDelay`. `ProximiMap` sets it
     /// when it starts the SDK; `ProximiMapView` runs on the host app's SDK, which has its own value.
     public var privacyZoneExitDelay: TimeInterval? = 1
+    /// The distance band outside a circular geofence before the SDK reports an exit, as a fraction of
+    /// the radius (`ProximiioConfiguration.geofenceCircleExitTolerance`, SDK 6.0.0-beta.77, whose
+    /// default is 0.2). `0` reports the exit at the first position outside the circle. GAD sets `0`:
+    /// `geofenceExitDelay` already filters jitter, and the band left close artwork geofences without an
+    /// exit (Annina / DCT, infra DOC-15, 2026-12-02). `ProximiMap` sets it; `ProximiMapView` runs on the
+    /// host app's SDK, which has its own value (see `ProximiioConfiguration.withGADGeofencing`).
+    public var geofenceCircleExitTolerance: Double = 0
+    /// The distance band outside a polygon geofence before the SDK reports an exit, in metres beyond the
+    /// nearest edge (`ProximiioConfiguration.geofencePolygonExitToleranceMeters`, SDK 6.0.0-beta.77,
+    /// whose default is 2). `0` reports the exit at the first position outside the ring. GAD sets `0`:
+    /// 74 of 83 artwork polygons are within 2 m of a neighbour, so the band left them without an exit
+    /// (Annina / DCT, infra DOC-15, 2026-12-02).
+    public var geofencePolygonExitToleranceMeters: Double = 0
 
     // MARK: Next stop nearby
 
@@ -495,4 +508,19 @@ public struct GADCameraBounds: Equatable, Sendable {
     public static let guggenheimAbuDhabi = GADCameraBounds(
         south: 24.53557985, west: 54.39348543, north: 24.54644005, east: 54.40758853
     )
+}
+
+public extension ProximiioConfiguration {
+    /// Applies GAD's recommended SDK geofence values to the configuration and returns it: no exit band
+    /// outside a circle or an artwork polygon (`geofenceCircleExitTolerance` and
+    /// `geofencePolygonExitToleranceMeters` = 0) and the `geofenceExitDelay` from `settings`. A host app
+    /// that shows `ProximiMapView` or `ProximiExploreView` runs on its own SDK, so it calls this on its
+    /// own `ProximiioConfiguration` to match what `ProximiMap` uses; `ProximiMap` applies the same values.
+    func withGADGeofencing(_ settings: GADSettings = .standard) -> ProximiioConfiguration {
+        var copy = self
+        copy.geofenceCircleExitTolerance = settings.geofenceCircleExitTolerance
+        copy.geofencePolygonExitToleranceMeters = settings.geofencePolygonExitToleranceMeters
+        copy.geofenceExitDelay = settings.geofenceExitDelay
+        return copy
+    }
 }
