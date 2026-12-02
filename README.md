@@ -1173,6 +1173,15 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.82.1 (2026-12-02)
+
+- Explore Museum, Arabic (right-to-left): the selected gallery's dot, line and title no longer mirror to
+  the wrong place. They are placed with `.position(x:)` from the map view's screen coordinates (origin at
+  the left), and the map runs left to right, but in Arabic the overlay was right to left, where
+  `.position(x:)` measures from the right. `ExploreCallout` now places the dot, line and title in a
+  left-to-right layout like the map; the card below keeps the app language (Annina, 2026-12-02). No API or
+  pin change.
+
 ### 1.82.0 (2026-12-02)
 
 Breaking: `proximiio-sdk-ios-binary` 6.0.0-beta.77 and `proximiio-map-ios-binary` 6.0.0-beta.70. A host

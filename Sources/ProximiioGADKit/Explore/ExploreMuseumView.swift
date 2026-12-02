@@ -642,6 +642,13 @@ private struct ExploreCallout: View {
                 .foregroundStyle(Palette.ink)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+                // The dot, line and title are placed with `.position(x:)` from the map view's screen
+                // coordinates (`mapView.convert`, origin at the left). The map runs left to right
+                // (`ProximiMapPresenter`), but in Arabic this overlay is right to left, where
+                // `.position(x:)` measures from the right — so the marker mirrored to the wrong place
+                // (Annina, 2026-12-02). Place these in left-to-right, like the map; the card below
+                // keeps the app language.
+                .environment(\.layoutDirection, .leftToRight)
                 ExploreCard(item: item, icons: icons, onPlayVideo: onPlayVideo, onClose: onClose)
                     .padding(.horizontal, 32)
                     .frame(maxWidth: .infinity)
