@@ -1152,6 +1152,16 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.81.1 (2026-12-02)
+
+- A host journey applied in place now orders again from the visitor's gallery. When the host app applies
+  its journey (an echo of the order, or the current artwork marked visited) while the visitor stands in a
+  gallery that still has an artwork to visit and the next stop is in another gallery, the route was going
+  to the other gallery; it now stays in the visitor's gallery (buglist r8, field test 2026-11-30;
+  production log T-2018). `performApply` calls `orderFromTheVisitorsGallery()` with the same conditions as
+  after a visit (`ordersFromVisitorGallery` on, no detour or arrival, the visitor in the gallery of a later
+  artwork). No API change; no SDK/map pin change.
+
 ### 1.81.0 (2026-12-02)
 
 - An artwork's AR badge follows `metadata.has_ar_experience` only — the field Nagarro's system sends on

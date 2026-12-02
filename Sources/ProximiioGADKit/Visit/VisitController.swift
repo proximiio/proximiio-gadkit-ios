@@ -1334,6 +1334,14 @@ final class VisitController: ObservableObject {
                 FieldLog.log("artwork visited (the host app): \(id)")
                 onArtworkVisited?(stop, .app)
             }
+            // A host journey applied in place did not order again from the visitor's gallery, so a
+            // visitor inside a gallery with an artwork still to visit could be routed to a nearer stop
+            // in another gallery (buglist r8, 2026-11-30; production log T-2018). Order from the
+            // visitor's gallery here too, with the same conditions as after a visit
+            // (`ordersFromVisitorGallery`, no detour or arrival, the visitor in the gallery of a later
+            // artwork while the next stop is elsewhere). Only when the journey was taken: a journey
+            // with two stops sharing an id is not applied, so there is nothing to order.
+            if taken { await orderFromTheVisitorsGallery() }
         }
         FieldLog.log("journey applied · \(target.stops.count) stops · \(taken ? "taken" : "not taken: two stops with one id")")
     }
