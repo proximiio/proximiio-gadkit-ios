@@ -160,9 +160,11 @@ struct VenuePlace: Identifiable, Equatable, Sendable {
         isArtwork = Self.isArtwork(amenityID: amenityID, metadata: properties?["metadata"], remoteID: remoteID)
         if case .object(let metadata)? = properties?["metadata"] {
             artist = Self.localized(metadata["artist_name"]) ?? Self.text(metadata["artist_name"])
-            // The editor's keys since 2026-10-15 are `augmented_reality` and `audio` with the value
-            // "enabled" (PM, Monday "Augmented Reality and Audio symbols").
-            hasAR = Self.flag(metadata["augmented_reality"]) || Self.flag(metadata["has_ar"])
+            // AR follows `has_ar_experience` only: the field Nagarro's system sends on every artwork
+            // (client/DCT decision, 2026-12-02). The editor's `augmented_reality` and the geo-api-derived
+            // `has_ar` are no longer read; they caused artworks disabled in the editor to still show AR.
+            hasAR = Self.flag(metadata["has_ar_experience"])
+            // Audio keeps the editor's `audio`/`has_audio` keys ("enabled" since 2026-10-15).
             hasAudio = Self.flag(metadata["audio"]) || Self.flag(metadata["has_audio"])
             galleryID = Self.text(metadata["gallery_id"])
         }

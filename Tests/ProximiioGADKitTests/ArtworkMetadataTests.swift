@@ -23,16 +23,33 @@ struct ArtworkMetadataTests {
     }
 
     @Test func readsArtistAndBadges() throws {
-        let place = try place(metadata: #"{"artist_name": "Lucas Samaras", "has_ar": true, "has_audio": "true"}"#)
+        let place = try place(metadata: #"{"artist_name": "Lucas Samaras", "has_ar_experience": true, "has_audio": "true"}"#)
         #expect(place.artist == "Lucas Samaras")
         #expect(place.hasAR)
         #expect(place.hasAudio)
     }
 
-    @Test func readsTheEditorKeysForTheBadges() throws {
-        // Tongari-kun 01c4cf17 in the GAD data, 2026-10-15.
-        let place = try place(metadata: #"{"status": "draft", "augmented_reality": "enabled", "audio": "enabled"}"#)
+    @Test func arFollowsHasARExperienceAsAString() throws {
+        let place = try place(metadata: #"{"has_ar_experience": "true"}"#)
         #expect(place.hasAR)
+    }
+
+    @Test func arExperienceFalseGivesNoAR() throws {
+        let place = try place(metadata: #"{"has_ar_experience": false}"#)
+        #expect(!place.hasAR)
+    }
+
+    @Test func readsTheEditorKeyForAudio() throws {
+        let place = try place(metadata: #"{"status": "draft", "audio": "enabled"}"#)
+        #expect(place.hasAudio)
+    }
+
+    @Test func ignoresTheEditorAndDerivedARKeys() throws {
+        // Client/DCT decision 2026-12-02: AR follows `has_ar_experience` only. The editor's
+        // `augmented_reality` and the geo-api-derived `has_ar` are no longer read, so an artwork the
+        // editor shows as disabled no longer shows AR. Audio keeps the editor's `audio` key.
+        let place = try place(metadata: #"{"augmented_reality": "enabled", "has_ar": true, "has_ar_experience": false, "audio": "enabled"}"#)
+        #expect(!place.hasAR)
         #expect(place.hasAudio)
     }
 

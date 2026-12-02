@@ -1152,6 +1152,16 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.81.0 (2026-12-02)
+
+- An artwork's AR badge follows `metadata.has_ar_experience` only — the field Nagarro's system sends on
+  every artwork (client/DCT decision, 2026-12-02). The editor's `metadata.augmented_reality` and the
+  geo-api-derived `metadata.has_ar` are no longer read. The same `flag` parser applies (`true`, `"true"`,
+  `"enabled"`, a non-zero number); a missing field means no AR. Up to 1.80.0 the badge showed when
+  `augmented_reality` or `has_ar` was set, which let an artwork the editor had disabled still show AR.
+- Not changed: the audio badge still reads `metadata.audio` / `metadata.has_audio`, the `onPlayVideo`
+  change of 1.80.0, the SDK and map pins (SDK 6.0.0-beta.76 / map 6.0.0-beta.69), and every other default.
+
 ### 1.80.0 (2026-12-02)
 
 Breaking: `ProximiExploreView`'s `onPlayVideo` closure now takes two values,
