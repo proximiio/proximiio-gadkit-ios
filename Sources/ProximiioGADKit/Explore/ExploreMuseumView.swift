@@ -606,7 +606,8 @@ private struct ExploreRow: View {
 
 /// The card of a place picked on the map (PM, Monday "Explore Museum view: gallery POI view",
 /// 2026-10-26): over the map above the place, a line down to the place, and the place as a black dot
-/// in a translucent ring with its title under it. In the design's 402 × 874 pt frame the place is at
+/// in a translucent ring. The title is on the card only, not under the dot (operator, 2026-12-02).
+/// In the design's 402 × 874 pt frame the place is at
 /// (124.5, 657) and the card's bottom 55 pt above it, 32 pt from the sides. The map frames the place
 /// there (`ExploreCalloutLayout`); the line and the dot follow the place when the visitor moves the map.
 private struct ExploreCallout: View {
@@ -632,20 +633,14 @@ private struct ExploreCallout: View {
                             .position(x: point.x, y: (cardBottom + point.y) / 2)
                     }
                     marker.position(point)
-                    Text(item.title)
-                        .textStyle(.bodySmallBold)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 140)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .position(x: point.x, y: point.y + 30)
                 }
                 .foregroundStyle(Palette.ink)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-                // The dot, line and title are placed with `.position(x:)` from the map view's screen
+                // The dot and line are placed with `.position(x:)` from the map view's screen
                 // coordinates (`mapView.convert`, origin at the left). The map runs left to right
                 // (`ProximiMapPresenter`), but in Arabic this overlay is right to left, where
-                // `.position(x:)` measures from the right — so the marker mirrored to the wrong place
+                // `.position(x:)` measures from the right — so the dot mirrored to the wrong place
                 // (Annina, 2026-12-02). Place these in left-to-right, like the map; the card below
                 // keeps the app language.
                 .environment(\.layoutDirection, .leftToRight)
