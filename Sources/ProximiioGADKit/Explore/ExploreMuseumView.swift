@@ -43,7 +43,7 @@ struct ExploreMuseumView: View {
     let venue: VenueService
     /// Called with a gallery's POI id when the visitor taps "Play video" on its card. `nil` hides the
     /// button; the host app plays the gallery's video (Nagarro, 2026-11-30).
-    let onPlayVideo: ((String) -> Void)?
+    let onPlayVideo: ((String?, String) -> Void)?
 
     @StateObject private var session: ProximiioMapSession
     @State private var mapLayers = JourneyMapLayers()
@@ -73,7 +73,7 @@ struct ExploreMuseumView: View {
     /// is usable when the changer is open (Nagarro, 2026-11-30: the panel covered the lowest button).
     @State private var floorChangerBottom: CGFloat = 0
 
-    init(venue: VenueService, onPlayVideo: ((String) -> Void)? = nil) {
+    init(venue: VenueService, onPlayVideo: ((String?, String) -> Void)? = nil) {
         self.venue = venue
         self.onPlayVideo = onPlayVideo
         _isRevealed = State(initialValue: venue.settings.exploreMapRevealMaximumSeconds <= 0)
@@ -616,7 +616,7 @@ private struct ExploreCallout: View {
     /// Where the place goes (`ExploreCalloutLayout.target(in:)`).
     let target: CGPoint
     /// Shows a "Play video" button on a gallery's card when set (threaded from `ProximiExploreView`).
-    let onPlayVideo: ((String) -> Void)?
+    let onPlayVideo: ((String?, String) -> Void)?
     let onClose: () -> Void
 
     var body: some View {
@@ -701,14 +701,13 @@ private struct ExploreCard: View {
     let item: ExploreItem
     let icons: [String: UIImage]
     /// Set for a gallery with a "Play video" button; its action gets the gallery's id.
-    let onPlayVideo: ((String) -> Void)?
+    let onPlayVideo: ((String?, String) -> Void)?
     let onClose: () -> Void
 
-    /// The gallery's POI id when the card is a gallery and a video action is set. The host app maps
-    /// it to the video (Nagarro, 2026-11-30: `poi_id`).
-    private var videoPOIID: String? {
-        guard onPlayVideo != nil, item.kind == .space else { return nil }
-        return item.id
+    /// Whether the card shows a "Play video" button: a gallery card with a video action set. The
+    /// action gets the gallery's `remote_id` (or `nil`) and the POI id (Nagarro, 2026-12-02).
+    private var showsVideoButton: Bool {
+        onPlayVideo != nil && item.kind == .space
     }
 
     var body: some View {
@@ -723,10 +722,10 @@ private struct ExploreCard: View {
             }
             .padding(.trailing, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let videoPOIID {
+            if showsVideoButton {
                 Button {
-                    FieldLog.log("explore: play video · poi \(videoPOIID)")
-                    onPlayVideo?(videoPOIID)
+                    FieldLog.log("explore: play video · remote_id \(item.remoteID ?? "none") · poi \(item.id)")
+                    onPlayVideo?(item.remoteID, item.id)
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "play.fill").font(.system(size: 13, weight: .semibold))

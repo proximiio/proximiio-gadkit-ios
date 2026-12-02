@@ -1152,6 +1152,23 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.80.0 (2026-12-02)
+
+Breaking: `ProximiExploreView`'s `onPlayVideo` closure now takes two values,
+`(_ galleryRemoteID: String?, _ poiID: String)`, instead of one `(String)`. A host app that sets
+`onPlayVideo` updates its closure.
+
+- The Explore map "Play video" button passes the gallery's `remote_id` (its GUID) as the first value,
+  as stored in the venue data (a GUID, or a temporary value such as `cone1` / `placeholder3`), and `nil`
+  when the gallery POI has no `remote_id` or it is empty. Up to 1.79.0 the closure received the POI id
+  (`<organisation>:<feature>`); that POI id is now the second value. The first value is never the POI id,
+  so it cannot be mistaken for the gallery GUID (Nagarro, 2026-12-02).
+- `nil` for the first value means the gallery has no GUID in the data; do not treat it as a GUID.
+- Field log: `explore: play video · remote_id <value, or none> · poi <id>`.
+- Not changed: the button shows only on a gallery's card, and stays off when `onPlayVideo` is unset
+  (this app does not set it), the SDK and map pins (SDK 6.0.0-beta.76 / map 6.0.0-beta.69), and every
+  other default.
+
 ### 1.79.0 (2026-12-01)
 
 Breaking: `proximiio-sdk-ios-binary` 6.0.0-beta.76 and `proximiio-map-ios-binary` 6.0.0-beta.69. A

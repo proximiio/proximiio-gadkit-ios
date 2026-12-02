@@ -31,6 +31,8 @@ struct ExploreItem: Identifiable, Equatable, Sendable {
 
     /// The POI's id.
     let id: String
+    /// The POI's `remote_id` (the gallery GUID). `nil` when the POI has none or it is empty.
+    var remoteID: String?
     let kind: Kind
     let title: String
     /// The lines under the title: a space's category and description; a highlight's artist and
@@ -94,7 +96,8 @@ struct ExploreCatalog: Equatable, Sendable {
             // view", 2026-10-26).
             let line = poi.details ?? category
             return ExploreItem(
-                id: poi.id, kind: .space, title: destination.gallery.name, lines: line.map { [$0] } ?? [],
+                id: poi.id, remoteID: poi.remoteID, kind: .space, title: destination.gallery.name,
+                lines: line.map { [$0] } ?? [],
                 level: poi.level, coordinate: destination.entry, gallery: destination.shown, category: category,
                 amenityID: poi.amenityID
             )

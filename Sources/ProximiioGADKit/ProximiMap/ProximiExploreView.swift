@@ -17,7 +17,7 @@ import SwiftUI
 public struct ProximiExploreView: View {
     private let sdk: Proximiio
     private let settings: GADSettings
-    private let onPlayVideo: ((String) -> Void)?
+    private let onPlayVideo: ((String?, String) -> Void)?
 
     @State private var venue: VenueService?
     /// Changes when the map starts again; `ExploreMuseumView` is created again.
@@ -29,9 +29,11 @@ public struct ProximiExploreView: View {
     ///   - sdk: The host app's SDK, started. The view reads the venue data the SDK holds and follows
     ///     its `venueDataChanges()`.
     ///   - settings: The zoom range and the map's loading timeout. The view reads them when it opens.
-    ///   - onPlayVideo: Called with a gallery's POI id (`id`) when the visitor taps "Play video" on
-    ///     that gallery's card. `nil` hides the button. The host app plays the video.
-    public init(sdk: Proximiio, settings: GADSettings = .standard, onPlayVideo: ((String) -> Void)? = nil) {
+    ///   - onPlayVideo: Called when the visitor taps "Play video" on a gallery's card. The first value
+    ///     is the gallery's `remote_id` (its GUID) as stored, or `nil` when the POI has none or it is
+    ///     empty; it is never the POI id. The second value is the POI id (`<organisation>:<feature>`).
+    ///     `nil` hides the button. The host app plays the video.
+    public init(sdk: Proximiio, settings: GADSettings = .standard, onPlayVideo: ((String?, String) -> Void)? = nil) {
         self.sdk = sdk
         self.settings = settings
         self.onPlayVideo = onPlayVideo
