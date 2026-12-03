@@ -897,8 +897,8 @@
       "localizations" : {
         "ar" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "إبقاؤه"
+            "state" : "translated",
+            "value" : "الإبقاء عليه"
           }
         }
       }
@@ -1420,8 +1420,8 @@
       "localizations" : {
         "ar" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "تخطيه"
+            "state" : "translated",
+            "value" : "التخطّي"
           }
         }
       }
