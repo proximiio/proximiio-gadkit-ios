@@ -407,7 +407,7 @@ struct ExploreMuseumView: View {
             Text(title).textStyle(.bodySmallRegular)
             ForEach(entries) { entry in
                 HStack(spacing: 8) {
-                    ExploreIcon.glyph(amenityID: entry.amenityID, title: entry.title, icons: amenityIcons)
+                    ExploreIcon.glyph(amenityID: entry.amenityID, title: entry.classification, icons: amenityIcons)
                         .frame(width: 30, height: 30)
                         .accessibilityHidden(true)
                     Text(entry.title).textStyle(.bodySmallBold)
@@ -522,9 +522,22 @@ struct ExploreMuseumView: View {
         let destinations = Gallery.destinations(geofences: geofences, places: places, features: features)
         let polygons = destinations.values.filter { $0.polygon != nil }.count
         FieldLog.log("explore: \(destinations.count) galleries · \(polygons) filled on their polygon, \(destinations.count - polygons) on their geofence · \(Gallery.polygonOutlines(features: features).count) gallery polygons in the venue data")
+        // Legend and space category names in the app language: the amenity's title_i18n, else its
+        // metadata.title_i18n, else its untagged title for the venue data language, else the English
+        // title (T-2026, operator 2026-12-03). Galleries are still classified on the English title.
+        let language = AppLanguage.current
+        let names = Dictionary(amenities.compactMap { amenity -> (String, String)? in
+            let titles = VenueTitles.titles(of: amenity, untaggedLanguage: venue.settings.venueDataLanguage)
+            return (VenueTitles.title(in: titles, language: language) ?? amenity.title).map { (amenity.id, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+        // The venue's names for the lift and staircase legend rows when the data has them, else the
+        // package's text.
+        let levelChangerTitles = ["elevator": VenueTitles.title(for: .elevator), "staircase": VenueTitles.title(for: .stairs)]
+            .compactMapValues { $0 }
         catalog = ExploreCatalog(places: places, destinations: destinations,
-                                 categories: categories, levelChangerTypes: Set(levelChangers.map(\.featureType)),
-                                 facilities: .facilities(amenities))
+                                 categories: categories, names: names,
+                                 levelChangerTypes: Set(levelChangers.map(\.featureType)),
+                                 levelChangerTitles: levelChangerTitles, facilities: .facilities(amenities))
         mapLayers.updateLevelChangers(levelChangers, amenityIcons: LevelChangerPlace.amenityIcons(of: amenities, icons: amenityIcons))
         mapLayers.updateCones(VenueCone.all(in: features))
         // The artworks are not drawn: the galleries and the Highlights list show them. Nor are the
@@ -706,10 +719,11 @@ private struct ExploreCard: View {
     let onPlayVideo: ((String?, String) -> Void)?
     let onClose: () -> Void
 
-    /// Whether the card shows a "Play video" button: a gallery card with a video action set. The
-    /// action gets the gallery's `remote_id` (or `nil`) and the POI id (Nagarro, 2026-12-02).
+    /// Whether the card shows a "Play video" button: a gallery card with a video action set, when the
+    /// gallery is open (`metadata.status` "open", operator T-2027). The action gets the gallery's
+    /// `remote_id` (or `nil`) and the POI id (Nagarro, 2026-12-02).
     private var showsVideoButton: Bool {
-        onPlayVideo != nil && item.kind == .space
+        onPlayVideo != nil && item.kind == .space && item.galleryIsOpen
     }
 
     var body: some View {
@@ -795,7 +809,7 @@ private struct ExploreIcon: View {
                 // circle.
                 Image(uiImage: image).resizable().interpolation(.high).scaledToFit().frame(width: 44, height: 44)
             } else {
-                Image(systemName: ExploreItem.symbol(for: item.category)).font(.system(size: 18, weight: .medium))
+                Image(systemName: ExploreItem.symbol(for: item.categoryKey)).font(.system(size: 18, weight: .medium))
             }
         }
         .foregroundStyle(Palette.ink)

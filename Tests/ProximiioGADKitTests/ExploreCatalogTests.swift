@@ -123,6 +123,64 @@ struct ExploreCatalogTests {
         #expect(catalog.legendFacilities.map(\.title) == ["Elevator", "Stairs", "Women's Restroom"])
         #expect(catalog.spaces.first?.amenityID == Self.thematic)
     }
+
+    @Test func namesTranslateTheLegendAndCategoryWhileClassificationStaysEnglish() {
+        let places = [
+            Self.place("p303", "G303 Language", level: 3, amenity: Self.thematic),
+            Self.place("learn", "Learning room", level: 1, amenity: "org:learning"),
+            Self.place("shop", "Museum Shop", level: 1, amenity: "org:shop"),
+        ]
+        let catalog = ExploreCatalog(
+            places: places,
+            destinations: ["g303": Self.destination("g303", name: "G303 Language", level: 3, poi: "p303")],
+            categories: [Self.thematic: "Thematic Gallery", "org:learning": "Learning & Engagement", "org:shop": "Museum Shop"],
+            names: [Self.thematic: "معرض موضوعي", "org:learning": "التعلم والمشاركة", "org:shop": "متجر المتحف"],
+            levelChangerTypes: ["staircase"], levelChangerTitles: ["staircase": "الدرج"]
+        )
+        // The shown titles come from `names`, in the app language — legend and space category line.
+        #expect(Set(catalog.legendGalleries.map(\.title)) == ["معرض موضوعي", "التعلم والمشاركة"])
+        #expect(Set(catalog.legendFacilities.map(\.title)) == ["متجر المتحف", "الدرج"])
+        #expect(catalog.spaces.first?.category == "معرض موضوعي")
+        // Galleries vs. facilities, and the gallery symbol, still follow the untranslated English title.
+        #expect(Set(catalog.legendGalleries.map(\.amenityID)) == [Self.thematic, "org:learning"])
+        #expect(Set(catalog.legendGalleries.map(\.classification)) == ["Thematic Gallery", "Learning & Engagement"])
+        #expect(catalog.spaces.first?.categoryKey == "Thematic Gallery")
+        #expect(ExploreItem.symbol(for: catalog.spaces.first?.categoryKey) == "square.grid.2x2.fill")
+    }
+
+    @Test func aMissingTranslationFallsBackToTheEnglishTitle() {
+        let places = [Self.place("shop", "Museum Shop", level: 1, amenity: "org:shop")]
+        let catalog = ExploreCatalog(
+            places: places, destinations: [:],
+            categories: ["org:shop": "Museum Shop"],
+            names: [:]
+        )
+        // No `names` entry: the legend keeps the English title.
+        #expect(catalog.legendFacilities.map(\.title) == ["Museum Shop"])
+    }
+
+    @Test func aSpaceKnowsWhetherItsGalleryIsOpen() {
+        var openPoi = Self.place("p1", "G1", level: 1, amenity: Self.thematic)
+        openPoi.status = " Open "          // trimmed and case-insensitive
+        var closedPoi = Self.place("p2", "G2", level: 2, amenity: Self.thematic)
+        closedPoi.status = "closed"
+        var publishedPoi = Self.place("p4", "G4", level: 4, amenity: Self.thematic)
+        publishedPoi.status = "published"  // any other value is not open
+        let noStatusPoi = Self.place("p3", "G3", level: 3, amenity: Self.thematic)
+        let destinations = [
+            "g1": Self.destination("g1", name: "G1", level: 1, poi: "p1"),
+            "g2": Self.destination("g2", name: "G2", level: 2, poi: "p2"),
+            "g3": Self.destination("g3", name: "G3", level: 3, poi: "p3"),
+            "g4": Self.destination("g4", name: "G4", level: 4, poi: "p4"),
+        ]
+        let catalog = ExploreCatalog(places: [openPoi, closedPoi, noStatusPoi, publishedPoi],
+                                     destinations: destinations, categories: [Self.thematic: "Thematic Gallery"])
+        let byID = Dictionary(uniqueKeysWithValues: catalog.spaces.map { ($0.id, $0.galleryIsOpen) })
+        #expect(byID["p1"] == true)
+        #expect(byID["p2"] == false)
+        #expect(byID["p3"] == false)
+        #expect(byID["p4"] == false)
+    }
 }
 
 /// PM, Monday "Explore Museum view: gallery POI view", 2026-10-26.

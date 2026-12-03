@@ -48,6 +48,10 @@ struct VenuePlace: Identifiable, Equatable, Sendable {
     /// `metadata.gallery_id`: the gallery of an artwork. The gallery's POI holds the same value in
     /// `remote_id` (`Gallery.names(places:)`).
     var galleryID: String?
+    /// `metadata.status` of a gallery POI ("open" or "closed"). The Explore card shows "Play video"
+    /// only for an open gallery (operator, T-2027, 2026-12-03). An artwork's status ("published") does
+    /// not apply.
+    var status: String?
     /// `included_amenities`: the amenity ids the POI is also listed under, such as the highlight
     /// amenity (`highlightAmenityID`).
     var includedAmenityIDs: [String] = []
@@ -63,6 +67,10 @@ struct VenuePlace: Identifiable, Equatable, Sendable {
 
     /// True for a highlight artwork of the Explore Museum map.
     var isHighlight: Bool { includedAmenityIDs.contains(Self.highlightAmenityID) }
+
+    /// The POI's `metadata.status` is "open" (trimmed, case-insensitive): an open gallery whose Explore
+    /// card may show "Play video" (T-2027). A missing status or any other value is not open.
+    var isOpenGallery: Bool { status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "open" }
 
     /// Every point POI in `features`, sorted by title, with the kind of its amenity among `amenities`.
     static func all(in features: [ProximiioFeature], amenities: [ProximiioAmenity]) -> [VenuePlace] {
@@ -167,6 +175,7 @@ struct VenuePlace: Identifiable, Equatable, Sendable {
             // Audio keeps the editor's `audio`/`has_audio` keys ("enabled" since 2026-10-15).
             hasAudio = Self.flag(metadata["audio"]) || Self.flag(metadata["has_audio"])
             galleryID = Self.text(metadata["gallery_id"])
+            status = Self.text(metadata["status"])
         }
         if case .array(let included)? = properties?["included_amenities"] {
             includedAmenityIDs = included.compactMap(Self.text)

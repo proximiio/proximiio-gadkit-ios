@@ -1173,6 +1173,21 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.83.0 (2026-12-03)
+
+- Explore Museum map key: every legend name and the space category line now come from the amenity in
+  the app language — `title_i18n`, then `metadata.title_i18n`, then the untagged `title` for
+  `GADSettings.venueDataLanguage`, else the English title until the data has a translation (operator,
+  2026-12-03). Galleries are still sorted from facilities and given their icon by the untranslated title
+  or the amenity id, so the split holds once a title is Arabic. A lift or staircase row shows the venue's
+  Elevator or Staircase amenity title when the data has one, else the package's text. No API or pin change.
+- Explore Museum: a gallery card shows "Play video" only when the gallery POI's `metadata.status` is
+  `"open"` (trimmed, case-insensitive); a closed, missing or other status hides it (operator, 2026-12-03).
+  The button still needs the `onPlayVideo` action set. The map key, the lists and the drawing are
+  unchanged. No API or pin change.
+- Skip prompt: the Arabic copy of the buttons follows the client's Arabic review — "Skip it" is
+  التخطّي and "Keep it" is الإبقاء عليه (Nagarro "Dec1 Arabic changes", 2026-12-01). No API or pin change.
+
 ### 1.82.2 (2026-12-02)
 
 - Explore Museum: the selected place's title is no longer drawn under the dot on the map. The card

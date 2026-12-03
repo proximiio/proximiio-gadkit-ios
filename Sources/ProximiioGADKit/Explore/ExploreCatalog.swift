@@ -42,10 +42,15 @@ struct ExploreItem: Identifiable, Equatable, Sendable {
     let coordinate: ProximiioCoordinate
     /// A space's outline: its polygon feature, else its geofence (`GalleryDestination.shown`).
     var gallery: Gallery?
-    /// A space's category, the title of its POI's amenity.
+    /// A space's category line, the title of its POI's amenity in the app language.
     var category: String?
+    /// The untranslated title of the category, for `symbol(for:)` and classification.
+    var categoryKey: String?
     /// The POI's amenity, for its icon in the venue data.
     var amenityID: String?
+    /// A space whose gallery POI is open (`metadata.status` "open"): its card may show "Play video"
+    /// (operator, T-2027). `false` for a closed gallery, a missing status, highlights and amenities.
+    var galleryIsOpen: Bool = false
 
     /// The points the map frames for this item: the outline of a space, else the POI.
     var framedPoints: [ProximiioCoordinate] {
@@ -67,7 +72,10 @@ struct ExploreItem: Identifiable, Equatable, Sendable {
 /// An amenity of the map legend.
 struct ExploreLegendEntry: Identifiable, Equatable, Sendable {
     let amenityID: String
+    /// Shown in the legend, in the app language.
     let title: String
+    /// The untranslated amenity title, for classifying the entry and choosing its glyph.
+    let classification: String
 
     var id: String { amenityID }
 }
@@ -80,18 +88,24 @@ struct ExploreCatalog: Equatable, Sendable {
     var legendGalleries: [ExploreLegendEntry] = []
     var legendFacilities: [ExploreLegendEntry] = []
 
-    /// `categories` maps an amenity id to its title; `levelChangerTypes` are the feature types of the
-    /// venue's lifts and staircases. `facilities` chooses and orders the Amenities list and the
-    /// legend's facilities (`in_facilities`, `facilities_order`). Pure; covered by tests.
+    /// `categories` maps an amenity id to its untranslated title, used to classify galleries and to
+    /// choose a gallery's symbol. `names` maps the same ids to the title in the app language, shown in
+    /// the legend and the space category line; it falls back to `categories` for an id it lacks.
+    /// `levelChangerTypes` are the feature types of the venue's lifts and staircases, and
+    /// `levelChangerTitles` their names in the app language (keys `elevator`, `staircase`), else the
+    /// package's text. `facilities` chooses and orders the Amenities list and the legend's facilities
+    /// (`in_facilities`, `facilities_order`). Pure; covered by tests.
     init(places: [VenuePlace], destinations: [String: GalleryDestination], categories: [String: String],
-         levelChangerTypes: Set<String> = [], facilities: AmenityListing = .all) {
+         names: [String: String] = [:], levelChangerTypes: Set<String> = [], levelChangerTitles: [String: String] = [:],
+         facilities: AmenityListing = .all) {
         let byID = Dictionary(places.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let museum = Self.museumPlaceID(destinations: destinations, places: byID)
         let inMuseum = { (place: VenuePlace) in museum == nil || place.placeID == museum }
 
         spaces = destinations.values.compactMap { destination in
             guard let poi = byID[destination.placeID], inMuseum(poi) else { return nil }
-            let category = poi.amenityID.flatMap { categories[$0] }
+            let categoryKey = poi.amenityID.flatMap { categories[$0] }
+            let category = poi.amenityID.flatMap { names[$0] } ?? categoryKey
             // The POI's description, else its category (PM, Monday "Explore Museum view: gallery POI
             // view", 2026-10-26).
             let line = poi.details ?? category
@@ -99,7 +113,7 @@ struct ExploreCatalog: Equatable, Sendable {
                 id: poi.id, remoteID: poi.remoteID, kind: .space, title: destination.gallery.name,
                 lines: line.map { [$0] } ?? [],
                 level: poi.level, coordinate: destination.entry, gallery: destination.shown, category: category,
-                amenityID: poi.amenityID
+                categoryKey: categoryKey, amenityID: poi.amenityID, galleryIsOpen: poi.isOpenGallery
             )
         }
         .sorted(by: Self.order)
@@ -135,19 +149,29 @@ struct ExploreCatalog: Equatable, Sendable {
 
         let galleryAmenities = Set(spaces.compactMap(\.amenityID))
         let used = Set(places.filter { !$0.isArtwork && inMuseum($0) }.compactMap(\.amenityID))
-        let entries = used.compactMap { id in categories[id].map { ExploreLegendEntry(amenityID: id, title: $0) } }
+        let entries = used.compactMap { id -> ExploreLegendEntry? in
+            guard let classification = categories[id] else { return nil }
+            return ExploreLegendEntry(amenityID: id, title: names[id] ?? classification, classification: classification)
+        }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        // Classify on the untranslated title so the gallery regex still matches once the title is Arabic.
         let isGallery = { (entry: ExploreLegendEntry) in
             galleryAmenities.contains(entry.amenityID)
-                || entry.title.range(of: #"gallery|exhibition|learning"#, options: [.regularExpression, .caseInsensitive]) != nil
+                || entry.classification.range(of: #"gallery|exhibition|learning"#, options: [.regularExpression, .caseInsensitive]) != nil
         }
         legendGalleries = entries.filter(isGallery)
-        let titles = Set(entries.map { $0.title.lowercased() })
-        // A lift or staircase entry ranks as the amenity named after its feature type.
+        let classifications = Set(entries.map { $0.classification.lowercased() })
+        // A lift or staircase entry ranks as the amenity named after its feature type. It shows the
+        // venue's name for the type when the data has one (`levelChangerTitles`), else the package's text.
         let changers = [("elevator", String(localized: "Elevator", bundle: .localized)),
                         ("staircase", String(localized: "Stairs", bundle: .localized))]
-            .filter { levelChangerTypes.contains($0.0) && !titles.contains($0.1.lowercased()) }
-            .compactMap { type, title in facilities.rank(ofTitle: type).map { (ExploreLegendEntry(amenityID: "level-changer-\(type)", title: title), $0) } }
+            .filter { levelChangerTypes.contains($0.0) && !classifications.contains($0.1.lowercased()) }
+            .compactMap { type, english in
+                facilities.rank(ofTitle: type).map { rank in
+                    (ExploreLegendEntry(amenityID: "level-changer-\(type)", title: levelChangerTitles[type] ?? english,
+                                        classification: english), rank)
+                }
+            }
         let ranked = entries.filter { !isGallery($0) }.compactMap { entry in facilities.rank(of: entry.amenityID).map { (entry, $0) } }
         legendFacilities = (ranked + changers)
             .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.title.localizedStandardCompare($1.0.title) == .orderedAscending }

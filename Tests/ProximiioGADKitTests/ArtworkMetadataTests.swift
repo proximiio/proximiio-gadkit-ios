@@ -22,6 +22,16 @@ struct ArtworkMetadataTests {
         #expect(place.galleryID == "e07fe5d7")
     }
 
+    @Test func readsTheGalleryStatus() throws {
+        #expect(try place(metadata: #"{"status": "open"}"#).isOpenGallery)
+        // Trimmed and case-insensitive.
+        #expect(try place(metadata: #"{"status": " Open "}"#).isOpenGallery)
+        #expect(try !place(metadata: #"{"status": "closed"}"#).isOpenGallery)
+        // A missing status or any other value is not open.
+        #expect(try !place(metadata: #"{"artwork_id": "x"}"#).isOpenGallery)
+        #expect(try place(metadata: #"{"status": "open"}"#).status == "open")
+    }
+
     @Test func readsArtistAndBadges() throws {
         let place = try place(metadata: #"{"artist_name": "Lucas Samaras", "has_ar_experience": true, "has_audio": "true"}"#)
         #expect(place.artist == "Lucas Samaras")
