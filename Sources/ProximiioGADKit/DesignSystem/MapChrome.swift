@@ -30,6 +30,21 @@ import SwiftUI
     }
 }
 
+/// The white wash over the journey list's background (RPR review, T-2028, 2026-12-04): white 80 %,
+/// 34 pt in from the sides and 56 pt from the top and bottom, with a 22 pt feather. It lies over the
+/// whole screen, so the insets count from the screen edges and the background's colour shows at the
+/// edges. In List mode it replaces the solid white middle the list had before. Drawn whether or not
+/// the host app draws a background, so Nagarro's tour colour (with `BACKGROUND` off) shows through.
+struct JourneyListWash: View {
+    var body: some View {
+        Palette.white.opacity(0.8)
+            .padding(.horizontal, 34)
+            .padding(.vertical, 56)
+            .blur(radius: 22)
+            .allowsHitTesting(false)
+    }
+}
+
 /// The map in its glass card, with overlays placed inside the card.
 struct MapGlassFrame<Map: View, Overlay: View>: View {
     /// A drag down from the handle at the top. `nil`: the handle area takes the touches and does
@@ -169,6 +184,9 @@ struct MapLoadingSpinner: View {
 /// and slides; VoiceOver and UI tests see two buttons.
 struct MapListToggle: View {
     @Binding var showsList: Bool
+    /// The glass of the control: `.frosted` over the map, `.subtle` (white 30 %) over the washed
+    /// journey list (RPR, T-2028).
+    var strength: GlassStrength = .frosted
     /// The finger's travel toward List while it slides the selection, in points.
     @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.25))) private var slide: CGFloat = 0
     @Environment(\.layoutDirection) private var layoutDirection
@@ -225,7 +243,7 @@ struct MapListToggle: View {
         }
         .padding(4)
         .frame(width: 150, height: 50)
-        .glassSurface(RoundedRectangle(cornerRadius: 16), strength: .frosted)
+        .glassSurface(RoundedRectangle(cornerRadius: 16), strength: strength)
         .animation(.spring(duration: 0.25), value: showsList)
     }
 
@@ -460,6 +478,9 @@ struct CardGhostButtonStyle: PrimitiveButtonStyle {
 /// The glass bar under the map card (Figma `Bar_bottom`, node 6902:46776): a capsule with
 /// round glass buttons at both ends.
 struct BottomGlassBar<Leading: View, Trailing: View>: View {
+    /// The glass of the bar: `.regular` over the map, `.subtle` (white 30 %) over the washed journey
+    /// list (RPR, T-2028).
+    var strength: GlassStrength = .regular
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
 
@@ -471,7 +492,7 @@ struct BottomGlassBar<Leading: View, Trailing: View>: View {
         }
         .padding(.horizontal, 20)
         .frame(height: 93.5)
-        .glassSurface(Capsule(), shadow: false)
+        .glassSurface(Capsule(), strength: strength, shadow: false)
         .padding(.horizontal, 10)
     }
 }

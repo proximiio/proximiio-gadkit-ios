@@ -206,7 +206,13 @@ struct VisitView: View {
     private var screen: some View {
         GeometryReader { geometry in
             ZStack {
-                if options.contains(.background) { ScreenBackground.map.view }
+                // Our own test apps show a full-screen background. In List mode it is the Home pastel
+                // (RPR's "Pastel" frame, T-2028); Nagarro has `BACKGROUND` off and draws the tour's
+                // colour itself.
+                if options.contains(.background) { (showsList ? ScreenBackground.hub : ScreenBackground.map).view }
+                // The white wash over the list's background (RPR, T-2028). Not gated on `.background`,
+                // so Nagarro's colour shows at the washed edges with `BACKGROUND` off.
+                if showsList { JourneyListWash().transition(.opacity) }
                 if options.contains(.liveActivity) && hasStops {
                     VisitLiveActivityDriver(navigator: controller.navigator, session: controller.session, liveActivity: liveActivity)
                 }
@@ -234,9 +240,11 @@ struct VisitView: View {
         }
     }
 
-    /// The white over the host app's background behind the list: the Figma list frame is white in
-    /// the middle and shows the background's colours at the edges.
-    static let listBackgroundOpacity = 0.6
+    /// The glass sheet behind the journey list (RPR, T-2028): a light white, the spec's 18–34 %, over
+    /// the wash and the background. It fills the map card, clipped to the card's corners. The wash
+    /// already whitens the middle, so over it this tint is light and the colour shows through at the
+    /// card's edges. Android draws the same translucent white; the rows add the material glass over it.
+    static let listSheetOpacity = 0.26
 
     /// The map in its glass card, with the list, "Rerouting you…" and the controls over it.
     private var mapCard: some View {
@@ -247,7 +255,7 @@ struct VisitView: View {
                 .opacity(showsList ? 0 : 1)
             if showsList {
                 VisitStopList(controller: controller, galleries: galleries, galleryNames: galleryNames, groupsByGallery: kind.listsGalleries, places: places, allowsSkip: kind.allowsSkip, isSkipPaused: controller.isPaused && !settings.skipsWhilePaused, showsNumbers: settings.showsStopNumbers, showsIcons: settings.showsStopIcons, skipsAtSwipe: settings.skipsAtSwipe, skipsBothWays: settings.skipsAtSwipeBothWays, onSkip: requestSkip)
-                    .background(Palette.white.opacity(Self.listBackgroundOpacity))
+                    .background(Palette.white.opacity(Self.listSheetOpacity))
                     .transition(.opacity)
             }
             if showsRerouting {
@@ -262,7 +270,8 @@ struct VisitView: View {
 
     @ViewBuilder private var bottomBar: some View {
         if options.contains(.bottomBar) {
-            BottomGlassBar {
+            // Over the washed list the bar is a subtler white (RPR, T-2028); over the map it stays.
+            BottomGlassBar(strength: showsList ? .subtle : .regular) {
                 if onClose != nil {
                     Button(action: requestClose) {
                         Image(systemName: "chevron.backward").font(.system(size: 18, weight: .medium))
@@ -1443,7 +1452,8 @@ struct VisitView: View {
             // screen and pushed the card off it (PM, iPhone X and SE, 2026-10-30).
             ZStack(alignment: .topTrailing) {
                 if hasStops {
-                    MapListToggle(showsList: Binding(get: { mode == .list }, set: { mode = $0 ? .list : .map }))
+                    MapListToggle(showsList: Binding(get: { mode == .list }, set: { mode = $0 ? .list : .map }),
+                                  strength: showsList ? .subtle : .frosted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 // In List mode the design hides search.

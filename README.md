@@ -1173,6 +1173,18 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.84.0 (2026-12-04)
+
+- Journey list, List mode: a white wash over the background in place of the near-white middle (RPR
+  review, T-2028, 2026-12-04). The wash is white 80 %, 34 pt in from the sides and 56 pt from the top
+  and bottom, with a 22 pt feather, over the whole screen. The list sheet behind the rows is white 26 %
+  (was 60 %). The Map / List toggle and the bottom bar are white 30 % (`GlassStrength.subtle`) in List
+  mode; the rows keep the frosted glass; Map mode is unchanged. The wash is drawn whether or not the
+  host draws a background (`BACKGROUND`), so a host that draws the tour's colour behind the transparent
+  view shows the colour at the washed edges; a host without a background shows the colour behind the
+  list, not white. The test apps draw the Home pastel (`BackgroundHub`) behind the list.
+- Added `@_spi(GADApp) GlassStrength.subtle` (white 30 %). Additive; no public API or pin change.
+
 ### 1.83.0 (2026-12-03)
 
 - Explore Museum map key: every legend name and the space category line now come from the amenity in

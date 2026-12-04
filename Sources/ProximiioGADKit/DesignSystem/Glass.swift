@@ -26,6 +26,9 @@ import SwiftUI
     /// Cards, rows and buttons over the map and the journey list: frosted, nearly white,
     /// as the Figma map frames show.
     case frosted
+    /// The Map / List toggle and the bottom bar over the washed journey list (RPR, T-2028): a clean
+    /// white 30 %, more see-through than frosted, so the wash and the background's colour show behind.
+    case subtle
 }
 
 struct GlassSurface<S: InsettableShape>: ViewModifier {
@@ -68,6 +71,9 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                             shape.fill(.ultraThinMaterial).opacity(0.3)
                         case .light:
                             shape.fill(.ultraThinMaterial).opacity(0.2)
+                        case .subtle:
+                            // A clean white 30 %, no material: predictable over the washed list.
+                            shape.fill(Palette.white.opacity(0.3))
                         }
                         shape.fill(figmaGradient).opacity(gradientOpacity)
                     }
@@ -83,6 +89,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
         case .regular: 0.55
         case .light: 0.2
         case .frosted: 0.5
+        case .subtle: 0
         }
     }
 }
