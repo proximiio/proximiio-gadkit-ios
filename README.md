@@ -1173,6 +1173,29 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.85.0 (2026-12-05)
+
+- Field log: a `network:` line names the phone's network, for a Wi-Fi coverage map of the museum
+  (T-1936): `network: wifi|cellular|wired|other|none · expensive <bool> · constrained <bool>`. It is
+  written at `FieldLog.logLaunch()`, when the log of a binding starts (`ProximiMap.start`,
+  `FieldLog.startUploading(binding:)`) and at every change of one of the three values. The source is `NWPathMonitor`: `none` without a
+  satisfied path, else the first of Wi-Fi, cellular and wired Ethernet the path uses, else `other`.
+  `expensive` is `NWPath.isExpensive` and `constrained` is `NWPath.isConstrained` (Low Data Mode).
+- Field log: the `relay position:` line ends with the network type:
+  `relay position: ts <engine time, epoch ms> · age <ms> · net <type>`. A parser of the line before
+  1.85.0 reads the same first two values.
+- The lines hold no Wi-Fi signal strength, access-point address or network name: iOS gives them to
+  no normal app. They are written only while `FieldLog.isEnabled` is `true`.
+- Journey list: a row is white 50 % (`GlassStrength.row`), as the RPR frame "4 · + List" says
+  (2026-12-05). Before, it was the frosted glass below iOS 26 and Apple's Regular glass on iOS 26 and
+  later. The frame's blur 6 is not drawn. A row has the white border and no shadow: a shadow
+  shows through the fill and turns the row grey. The skip panel keeps its glass.
+- Journey list on iOS 26 and later: the Map / List toggle and the bottom bar are white 30 %
+  (`GlassStrength.subtle`) in List mode, as below iOS 26 since 1.84.0. Before, they were Apple's
+  Regular glass. `subtle` and `row` are the same white fill on every iOS version; the other strengths
+  stay Apple's Regular glass on iOS 26 and later (Glass review, 2026-10-24). Map mode is unchanged.
+- Added `@_spi(GADApp) GlassStrength.row`. Additive; no public API, setting, permission or pin change.
+
 ### 1.84.1 (2026-12-05)
 
 - Journey map and list: the Map / List toggle is in the middle of the card's top in both modes (RPR
@@ -1391,6 +1414,9 @@ Added to the field log:
   engine (the relay-api `ts`); it links the line to the relay's history. Coordinates have 7 decimals.
   `relay -` means the log follows no binding: a host app on `ProximiMapView` gets the relay part
   after `FieldLog.startUploading(binding:)`.
+- `network: <wifi|cellular|wired|other|none> · expensive <bool> · constrained <bool>` at
+  `FieldLog.logLaunch()`, when the log of a binding starts and at every change of the phone's network (`NWPathMonitor`). The
+  `relay position:` line ends with `net <type>`.
 - `relay positions: <n> in <s> s`, about once a minute: the positions the binding gave in that time.
   The line is written with the first position after the minute, so a gap shows as a longer time.
 - `search text <n> chars (<screen>): <n> of <n> places · <ms> ms` for the text search of the screens of

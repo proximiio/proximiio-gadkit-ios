@@ -17,18 +17,22 @@
 //
 import SwiftUI
 
-/// The glass below iOS 26. On iOS 26 and later every strength is Apple's Regular glass.
+/// The glass below iOS 26. On iOS 26 and later `regular`, `light` and `frosted` are Apple's Regular
+/// glass; `subtle` and `row` are the same white fill on every version.
 @_spi(GADApp) public enum GlassStrength {
     /// Buttons, cards and bars over the coloured backgrounds.
     case regular
     /// Button Small and chips: the gradient at 20 %.
     case light
-    /// Cards, rows and buttons over the map and the journey list: frosted, nearly white,
-    /// as the Figma map frames show.
+    /// Cards and buttons over the map, and the skip panel of the journey list: frosted, nearly
+    /// white, as the Figma map frames show.
     case frosted
     /// The Map / List toggle and the bottom bar over the washed journey list (RPR, T-2028): a clean
     /// white 30 %, more see-through than frosted, so the wash and the background's colour show behind.
     case subtle
+    /// The rows of the journey list over the wash (RPR frame "4 · + List", 2026-12-05): white 50 %, so
+    /// the wash and the background's colour show through a row.
+    case row
 }
 
 struct GlassSurface<S: InsettableShape>: ViewModifier {
@@ -49,8 +53,15 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
         )
     }
 
+    /// Whether the strength is a plain white fill on every iOS version. The RPR frames of the journey
+    /// list (T-2028, "4 · + List") give these surfaces a white of a set strength, which Apple's glass
+    /// does not have.
+    private var isPlainWhite: Bool { strength == .subtle || strength == .row }
+
     func body(content: Content) -> some View {
-        if #available(iOS 27, *) {
+        if isPlainWhite {
+            drawn(content)
+        } else if #available(iOS 27, *) {
             content.glassEffect(.regular, in: shape)
         } else if #available(iOS 26, *) {
             // On iOS 26.3 the glass outside the content takes no touch: a drag on the empty part of a
@@ -60,28 +71,39 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
             // start (simulators, 2026-10-27).
             content.glassEffect(.regular, in: shape).contentShape(shape)
         } else {
-            content
-                .background {
-                    ZStack {
-                        switch strength {
-                        case .frosted:
-                            shape.fill(.regularMaterial)
-                            shape.fill(Palette.white.opacity(0.55))
-                        case .regular:
-                            shape.fill(.ultraThinMaterial).opacity(0.3)
-                        case .light:
-                            shape.fill(.ultraThinMaterial).opacity(0.2)
-                        case .subtle:
-                            // A clean white 30 %, no material: predictable over the washed list.
-                            shape.fill(Palette.white.opacity(0.3))
-                        }
-                        shape.fill(figmaGradient).opacity(gradientOpacity)
-                    }
-                }
-                .overlay(shape.strokeBorder(Palette.white, lineWidth: 1.5))
-                .compositingGroup()
-                .shadow(color: .black.opacity(showsShadow ? 0.15 : 0), radius: 5, x: 0, y: 3)
+            drawn(content)
         }
+    }
+
+    /// The surface drawn by the package: a fill, the white border and the shadow.
+    private func drawn(_ content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    switch strength {
+                    case .frosted:
+                        shape.fill(.regularMaterial)
+                        shape.fill(Palette.white.opacity(0.55))
+                    case .regular:
+                        shape.fill(.ultraThinMaterial).opacity(0.3)
+                    case .light:
+                        shape.fill(.ultraThinMaterial).opacity(0.2)
+                    case .subtle:
+                        // A clean white 30 %, no material: predictable over the washed list.
+                        shape.fill(Palette.white.opacity(0.3))
+                    case .row:
+                        // No material: SwiftUI has no backdrop blur of a set radius, so the frame's
+                        // blur 6 is not drawn.
+                        shape.fill(Palette.white.opacity(0.5))
+                    }
+                    shape.fill(figmaGradient).opacity(gradientOpacity)
+                }
+            }
+            .overlay(shape.strokeBorder(Palette.white, lineWidth: 1.5))
+            .compositingGroup()
+            // No shadow for a row: it shows through the half-transparent fill and turns the row grey
+            // (iOS 18 simulator, 2026-12-05).
+            .shadow(color: .black.opacity(showsShadow && strength != .row ? 0.15 : 0), radius: 5, x: 0, y: 3)
     }
 
     private var gradientOpacity: Double {
@@ -89,7 +111,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
         case .regular: 0.55
         case .light: 0.2
         case .frosted: 0.5
-        case .subtle: 0
+        case .subtle, .row: 0
         }
     }
 }

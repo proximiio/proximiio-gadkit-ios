@@ -225,7 +225,7 @@ private struct StopList: View {
         .foregroundStyle(Palette.ink)
         .padding(.horizontal, 16)
         .padding(.vertical, 18)
-        .glassSurface(RoundedRectangle(cornerRadius: 12), strength: .frosted)
+        .glassSurface(RoundedRectangle(cornerRadius: 12), strength: .row)
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityValue(isVisited ? Text("Visited", bundle: .localized) : Text("", bundle: .localized))
     }
