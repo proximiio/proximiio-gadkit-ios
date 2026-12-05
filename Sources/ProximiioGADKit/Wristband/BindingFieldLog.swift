@@ -7,11 +7,12 @@
 //
 //      relay stream: open · binding <uuid> · <sse|ws|poll>
 //      relay stream: closed · binding <uuid> · <cause>
-//      relay position: ts <engine time, epoch ms> · age <ms>
+//      relay position: ts <engine time, epoch ms> · age <ms> · net <wifi|cellular|wired|other|none>
 //
 //  A stream is open while the binding's link is online. The cause of a close is the state that
 //  followed, plus the binding's last error when it has one. A position line is written for the
-//  first position and then at most every `positionInterval` seconds.
+//  first position and then at most every `positionInterval` seconds. Its `net` part is the phone's
+//  network at that time (`NetworkFieldLog`, T-1936).
 //
 //  For a host app on `ProximiMapView`, which owns its binding, `follow(_:logsStates:)` with `true`
 //  also writes the `wristband:`, `wristband session:` and `binding diagnostics:` lines that
@@ -40,6 +41,7 @@ enum BindingFieldLog {
         old.forEach { $0.cancel() }
         MeasurementLog.latestRelayPosition.withLock { $0 = nil }
         guard FieldLog.isEnabled else { return }
+        NetworkFieldLog.start()
         var new: [Task<Void, Never>] = []
         new.append(Task {
             var stream = StreamLog()
@@ -62,7 +64,7 @@ enum BindingFieldLog {
                 if let line = rate.position(at: now) { FieldLog.log(line) }
                 guard Self.logsPosition(now: now, last: last) else { continue }
                 last = now
-                FieldLog.log(Self.positionLine(timestamp: sample.timestamp, now: Date()))
+                FieldLog.log(Self.positionLine(timestamp: sample.timestamp, now: Date(), network: NetworkFieldLog.type))
             }
         })
         if logsStates {
@@ -86,11 +88,11 @@ enum BindingFieldLog {
         return now - last >= positionInterval
     }
 
-    /// "relay position: ts <engine ms> · age <ms>". Pure; covered by tests.
-    static func positionLine(timestamp: Date, now: Date) -> String {
+    /// "relay position: ts <engine ms> · age <ms> · net <type>". Pure; covered by tests.
+    static func positionLine(timestamp: Date, now: Date, network: String) -> String {
         let engine = Int64((timestamp.timeIntervalSince1970 * 1000).rounded())
         let age = Int64((now.timeIntervalSince(timestamp) * 1000).rounded())
-        return "relay position: ts \(engine) · age \(age)"
+        return "relay position: ts \(engine) · age \(age) · net \(network)"
     }
 
     /// Turns the binding states into the `relay stream:` lines. Pure; covered by tests.

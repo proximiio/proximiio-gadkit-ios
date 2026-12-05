@@ -57,13 +57,14 @@ public enum FieldLog {
     }
 
     /// Writes the header of a new session: app version, build and date, then the device model and
-    /// the system version.
+    /// the system version, then the `network:` line (`NetworkFieldLog`).
     public static func logLaunch() {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         log("launch \(version) (\(build)) \(Date().formatted(.iso8601))")
         log("device \(deviceModel()) · \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        NetworkFieldLog.start()
     }
 
     /// The hardware model, such as `iPhone18,1`; in the simulator the model it stands for.

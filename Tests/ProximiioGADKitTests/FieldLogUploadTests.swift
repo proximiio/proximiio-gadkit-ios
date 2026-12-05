@@ -134,7 +134,40 @@ struct BindingFieldLogTests {
         #expect(!BindingFieldLog.logsPosition(now: 104.9, last: 100))
         #expect(BindingFieldLog.logsPosition(now: 105, last: 100))
         let line = BindingFieldLog.positionLine(
-            timestamp: Date(timeIntervalSince1970: 1_794_822_000.5), now: Date(timeIntervalSince1970: 1_794_822_000.82))
-        #expect(line == "relay position: ts 1794822000500 · age 320")
+            timestamp: Date(timeIntervalSince1970: 1_794_822_000.5), now: Date(timeIntervalSince1970: 1_794_822_000.82),
+            network: "wifi")
+        #expect(line == "relay position: ts 1794822000500 · age 320 · net wifi")
+    }
+
+    private func network(
+        satisfied: Bool = true, wifi: Bool = false, cellular: Bool = false, wired: Bool = false,
+        expensive: Bool = false, constrained: Bool = false
+    ) -> NetworkFieldLog.Status {
+        .init(isSatisfied: satisfied, usesWiFi: wifi, usesCellular: cellular, usesWired: wired,
+              isExpensive: expensive, isConstrained: constrained)
+    }
+
+    @Test func theNetworkLineNamesTheTypeAndTheTwoFlags() {
+        #expect(network(wifi: true).line == "network: wifi · expensive false · constrained false")
+        #expect(network(cellular: true, expensive: true, constrained: true).line
+            == "network: cellular · expensive true · constrained true")
+        #expect(network(wired: true).line == "network: wired · expensive false · constrained false")
+        #expect(network().line == "network: other · expensive false · constrained false")
+        #expect(network(satisfied: false, wifi: true).line == "network: none · expensive false · constrained false")
+    }
+
+    @Test func wiFiComesBeforeCellularAndCellularBeforeWired() {
+        #expect(network(wifi: true, cellular: true, wired: true).type == "wifi")
+        #expect(network(cellular: true, wired: true).type == "cellular")
+    }
+
+    @Test func theNetworkLineIsWrittenOnlyWhenAValueChanges() {
+        var last: NetworkFieldLog.Status?
+        #expect(NetworkFieldLog.line(for: network(wifi: true), after: &last) == "network: wifi · expensive false · constrained false")
+        #expect(NetworkFieldLog.line(for: network(wifi: true), after: &last) == nil)
+        #expect(NetworkFieldLog.line(for: network(wifi: true, constrained: true), after: &last)
+            == "network: wifi · expensive false · constrained true")
+        #expect(NetworkFieldLog.line(for: network(cellular: true, expensive: true), after: &last)
+            == "network: cellular · expensive true · constrained false")
     }
 }
