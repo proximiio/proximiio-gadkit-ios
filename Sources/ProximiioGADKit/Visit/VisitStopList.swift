@@ -87,6 +87,14 @@ private struct StopList: View {
     @State private var router = SwipeRouter()
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// The gap between the Map / List toggle and the list's frame, and between the frame and the first
+    /// row, in points.
+    static let firstRowGap: CGFloat = 4
+    /// The list's frame starts this far under the card's top: the toggle is 32 pt under the card's
+    /// top and 50 pt high. Rows that scroll up are cut there by a hard edge and do not pass under the
+    /// toggle (RPR "List · scrolling", T-2030). The first row stays 90 pt under the card's top.
+    static let topInset: CGFloat = 32 + 50 + firstRowGap
+
     var body: some View {
         let numbers = VisitPlan.numbers(for: navigator.journey)
         let _ = router.update(
@@ -146,12 +154,14 @@ private struct StopList: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 90)
+            .padding(.top, Self.firstRowGap)
             .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(isSwiping)
         .modifier(ListSwipe(router: router))
+        // The scroll view clips its rows at its top edge, under the toggle.
+        .padding(.top, Self.topInset)
     }
 
     /// Asks to skip the stop with `stopID` as the navigator holds it now. A row can hold an older

@@ -1173,6 +1173,18 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.84.1 (2026-12-05)
+
+- Journey map and list: the Map / List toggle is in the middle of the card's top in both modes (RPR
+  frame "List · scrolling", T-2030, 2026-12-05). Before, it was at the leading edge. Its distance from
+  the card's top (32 pt) is unchanged, and search stays at the trailing edge in Map mode.
+- Journey list: rows that scroll up are cut by a hard edge 4 pt under the toggle, 86 pt from the
+  card's top. Before, they passed under the toggle and faded. The first row stays 90 pt under the
+  card's top. The list sheet (white 26 %) fills the card to its top without the top fade.
+- `ProximiMapView.Options.progress`: the comment said an artwork is visited at the entry of its
+  geofence. It is visited at the exit (`GADSettings.advancesOnArtworkExit`, T-1946). Comment only.
+- No API or pin change. Same number as Android 1.84.1.
+
 ### 1.84.0 (2026-12-04)
 
 - Journey list, List mode: a white wash over the background in place of the near-white middle (RPR

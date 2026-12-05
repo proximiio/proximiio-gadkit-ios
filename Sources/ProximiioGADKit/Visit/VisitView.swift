@@ -248,7 +248,9 @@ struct VisitView: View {
 
     /// The map in its glass card, with the list, "Rerouting you…" and the controls over it.
     private var mapCard: some View {
-        MapGlassFrame(onPullDown: pullDownAction, topFade: CGFloat(settings.mapTopFadeHeight), bottomFade: CGFloat(settings.mapBottomFadeHeight)) {
+        // No top fade in List mode: the list is cut by a hard edge under the toggle and its sheet fills
+        // the card to the top (RPR "List · scrolling", T-2030). The map is hidden there.
+        MapGlassFrame(onPullDown: pullDownAction, topFade: showsList ? 0 : CGFloat(settings.mapTopFadeHeight), bottomFade: CGFloat(settings.mapBottomFadeHeight)) {
             ProximiioMapView(session: controller.session)
                 // List mode shows the host app's background through the card, not the map (PM, Monday
                 // "List view transparency", 2026-11-02; Figma 03.P.03D). The map stays loaded.
@@ -1452,9 +1454,10 @@ struct VisitView: View {
             // screen and pushed the card off it (PM, iPhone X and SE, 2026-10-30).
             ZStack(alignment: .topTrailing) {
                 if hasStops {
+                    // In the middle of the card's top in both modes (RPR "List · scrolling", T-2030).
                     MapListToggle(showsList: Binding(get: { mode == .list }, set: { mode = $0 ? .list : .map }),
                                   strength: showsList ? .subtle : .frosted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 // In List mode the design hides search.
                 if !showsList {
