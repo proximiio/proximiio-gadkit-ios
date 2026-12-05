@@ -404,6 +404,14 @@ struct VisitView: View {
                 let events = await venue.sdk.geofenceEvents()
                 // The stream does not repeat the geofences entered before it started.
                 controller.enteredGeofenceIDs = await venue.sdk.enteredGeofenceIds
+                // Field log: the SDK's own set, at the start and after each event that changed it.
+                let geofenceNames = FieldLog.isEnabled
+                    ? Dictionary(await venue.data.geofences().map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+                    : [:]
+                var loggedInside: Set<String>?
+                if let line = GeofenceInsideLog.line(ids: controller.enteredGeofenceIDs, names: geofenceNames, after: &loggedInside) {
+                    FieldLog.log(line)
+                }
                 // A journey opened inside a gallery gets no entry event for it.
                 if currentGallery == nil,
                    let gallery = await venue.data.geofences().first(where: { $0.isGallery && controller.enteredGeofenceIDs.contains($0.id) }) {
@@ -417,6 +425,10 @@ struct VisitView: View {
                     case .entered(let geofence): controller.enteredGeofenceIDs.insert(geofence.id)
                     case .exited(let geofence, _): controller.enteredGeofenceIDs.remove(geofence.id)
                     default: break
+                    }
+                    if FieldLog.isEnabled,
+                       let line = GeofenceInsideLog.line(ids: await venue.sdk.enteredGeofenceIds, names: geofenceNames, after: &loggedInside) {
+                        FieldLog.log(line)
                     }
                     // Artwork geofences lie inside the gallery geofences, so only galleries set the
                     // current gallery.

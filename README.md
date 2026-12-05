@@ -369,6 +369,13 @@ app whose flow starts on an enter event opens this stream when the journey start
 when a paused journey resumes. `sdk.geofenceEvents` as a function reference without a call is
 ambiguous since SDK 6.0.0-beta.70; call it.
 
+A host app that keeps its own list of the geofences the visitor is in replaces the list with the
+replayed enters each time it opens `geofenceEvents(replayingEntered: true)`. The replay holds an
+enter for each geofence the SDK counts as entered at that moment, and nothing for a geofence the
+visitor left while no stream was read, for example during a pause. A list that only adds on an
+enter and removes on an exit keeps such a geofence until the app starts again. The other way is to
+keep no list: `await sdk.enteredGeofenceIds` is the SDK's own set at any time.
+
 `ProximiMap` does this itself since 1.38.0: it opens a replayed stream when the journey screen opens and
 when a paused journey resumes, so `geofenceEntered` and the geofence notification also come for a
 geofence the visitor is already in. `ProximiMapView` opens no geofence stream.
@@ -1173,6 +1180,20 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.86.0 (2026-12-05)
+
+- Field log: a `geofences inside:` line lists the geofences the SDK counts the visitor inside
+  (T-2034): `geofences inside: <n> · <name> (<id>), …`, or `geofences inside: 0`. The journey map
+  (`ProximiMapView` and the journey screen of `.proximiMap(_:)`) writes it when it opens and after
+  each geofence event that changed the set. It reads `Proximiio.enteredGeofenceIds`, not a list kept
+  from events.
+- README, "Events": a host app that keeps its own list of entered geofences replaces it with the
+  replayed enters when it opens `geofenceEvents(replayingEntered: true)`, or reads
+  `sdk.enteredGeofenceIds`. A list that only adds and removes on events keeps a geofence the visitor
+  left while no stream was read, for example during a pause (field log of 2026-12-05, T-2034).
+  **Host apps on `ProximiMapView` with such a list: check it.**
+- No API, setting or pin change.
+
 ### 1.85.0 (2026-12-05)
 
 - Field log: a `network:` line names the phone's network, for a Wi-Fi coverage map of the museum
@@ -1417,6 +1438,10 @@ Added to the field log:
 - `network: <wifi|cellular|wired|other|none> · expensive <bool> · constrained <bool>` at
   `FieldLog.logLaunch()`, when the log of a binding starts and at every change of the phone's network (`NWPathMonitor`). The
   `relay position:` line ends with `net <type>`.
+- `geofences inside: <n> · <name> (<id>), <name> (<id>), …` when the journey map opens and after
+  each geofence event that changed the set; `geofences inside: 0` for none. The set is
+  `Proximiio.enteredGeofenceIds`, ordered by name. A geofence whose exit waits for
+  `geofenceExitDelay` is still in it. `?` is the name of an id that is not in the venue data.
 - `relay positions: <n> in <s> s`, about once a minute: the positions the binding gave in that time.
   The line is written with the first position after the minute, so a gap shows as a longer time.
 - `search text <n> chars (<screen>): <n> of <n> places · <ms> ms` for the text search of the screens of

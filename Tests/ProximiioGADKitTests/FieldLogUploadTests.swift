@@ -170,4 +170,21 @@ struct BindingFieldLogTests {
         #expect(NetworkFieldLog.line(for: network(cellular: true, expensive: true), after: &last)
             == "network: cellular · expensive true · constrained false")
     }
+
+    @Test func theInsideLineListsTheGeofencesByName() {
+        let names: [String: String?] = ["g105": "Gallery 105", "a1": "No.1228 Mesh", "a2": nil]
+        #expect(GeofenceInsideLog.line(ids: [], names: names) == "geofences inside: 0")
+        #expect(GeofenceInsideLog.line(ids: ["a1", "g105"], names: names)
+            == "geofences inside: 2 · Gallery 105 (g105), No.1228 Mesh (a1)")
+        // No name in the data, and an id that is not in the data.
+        #expect(GeofenceInsideLog.line(ids: ["a2", "gone"], names: names) == "geofences inside: 2 · - (a2), ? (gone)")
+    }
+
+    @Test func theInsideLineIsWrittenOnlyWhenTheSetChanges() {
+        var last: Set<String>?
+        #expect(GeofenceInsideLog.line(ids: [], names: [:], after: &last) == "geofences inside: 0")
+        #expect(GeofenceInsideLog.line(ids: [], names: [:], after: &last) == nil)
+        #expect(GeofenceInsideLog.line(ids: ["a"], names: ["a": "A"], after: &last) == "geofences inside: 1 · A (a)")
+        #expect(GeofenceInsideLog.line(ids: ["a"], names: ["a": "A"], after: &last) == nil)
+    }
 }
