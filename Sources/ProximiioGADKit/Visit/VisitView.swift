@@ -572,6 +572,7 @@ struct VisitView: View {
             // arrival is checked on the position (field test 2026-10-19).
             .onReceive(controller.session.$position) { position in
                 checkStopNearby(position: position, guidance: controller.navigator.guidance)
+                if let position { controller.positionArrived(position.coordinate.proximiio) }
                 // `$position` publishes before the session stores the fix.
                 Task { @MainActor in
                     checkArrival()

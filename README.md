@@ -880,6 +880,8 @@ let configuration = GADConfiguration(
 | `artworkAdvanceDelay` | 2 s | With `advancesOnArtworkExit` `false`: from the arrival at an artwork (its geofence) to the route to the next stop. |
 | `artworkVisitedMeters` | 5 m | With `advancesOnArtworkExit`: the artwork the visitor arrived at is visited when they are more than this far from the border of its geofence for `artworkVisitedSeconds` (GAD PM, 2026-11-15). A visitor on another level counts as beyond it. |
 | `artworkVisitedSeconds` | 2 s | The time beyond `artworkVisitedMeters`. One position beyond the distance does not end the visit. |
+| `positionGapSeconds` | 5 s | A gap in the positions: more than this long without one. The first position after a gap runs no artwork rule of the journey (arrival, out-of-order visit, the time beyond `artworkVisitedMeters`) until the next position confirms it; that time starts again at the confirming position. 0 turns the rule off. |
+| `positionGapAgreeMeters` | 5 m | The next position confirms the first position after a gap when it comes within `positionGapSeconds` and lies within this distance of it. A position that does not confirm waits for the next one in the same way. |
 | `outOfOrderDwell` | 0 s | Time inside another artwork's geofence before it counts as entered out of order (personalised journeys only). |
 | `fieldLogUploadInterval` | 900 s | `ProximiMap`: seconds between two uploads of the field log to the relay-api. 0 sends nothing. See "Log upload". |
 | `visitsOutOfOrderAtEntry` | `false` | `false`: an artwork entered out of order becomes the active stop and is visited by the rules of any artwork the visitor arrived at. `true`: it is visited at the entry, as before 1.48.0. With `advancesOnArtworkExit` `false` it is always visited at the entry. |
@@ -1179,6 +1181,24 @@ xcodebuild test -scheme ProximiioGADKit-Package -destination 'platform=iOS Simul
 Every version is a git tag. **Breaking** marks a change that needs a change in the host app's code or
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
+
+### 1.87.0 (2026-12-05)
+
+- Journey: the first position after a gap in the positions counts for no artwork until the next
+  position confirms it (T-2034). A gap is more than `GADSettings.positionGapSeconds` (5 s) without a
+  position. The next position confirms when it comes within that time and lies within
+  `positionGapAgreeMeters` (5 m). A position that does not confirm waits for the next one in the same
+  way, without a time limit. While the rules wait, no arrival and no out-of-order visit is taken, and
+  the time beyond `artworkVisitedMeters` does not run; it starts again at the confirming position, so
+  a time that ran before the gap does not end the visit there. Cause: on 2026-12-05 a phone got no
+  position for 11 s, then one 14.3 m from the visitor, then positions back at the artwork; one such
+  position starts the 2 s that mark the artwork visited.
+- The time of a position is the time the app got it. The dot, the route, the off-route check and
+  the SDK's geofence events are unchanged. The usual cost is one position (about 1 s) after a gap.
+- Field log: `position gap <s> s: artwork rules wait for a confirming position` and
+  `position gap: confirmed · artwork rules run`.
+- Added `GADSettings.positionGapSeconds` and `positionGapAgreeMeters`. Additive; `positionGapSeconds`
+  0 gives the behaviour of 1.86.0. No pin change.
 
 ### 1.86.0 (2026-12-05)
 

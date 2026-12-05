@@ -35,6 +35,16 @@ public struct GADSettings: Equatable, Sendable {
     public var artworkVisitedMeters: Double = 5
     /// …for this many seconds. One position beyond the distance does not end the visit.
     public var artworkVisitedSeconds: TimeInterval = 2
+    /// A gap in the positions: more than this many seconds without one. The first position after a
+    /// gap runs no artwork rule of the journey (arrival, out-of-order visit, the time beyond
+    /// `artworkVisitedMeters`) until the next position confirms it, and that time starts again at the
+    /// confirming position. On 2026-12-05 the first position after an 11 s gap lay 14.3 m from the
+    /// visitor (T-2034). 0 turns the rule off.
+    public var positionGapSeconds: TimeInterval = 5
+    /// The next position confirms the first position after a gap when it comes within
+    /// `positionGapSeconds` and lies within this many metres of it. A walking visitor moves about
+    /// 1.5 m between two positions one second apart.
+    public var positionGapAgreeMeters: Double = 5
     /// Seconds inside the geofence of an artwork that is not the next stop before it counts as
     /// visited out of order. A longer time keeps a visitor who crosses it on the way from marking it.
     public var outOfOrderDwell: TimeInterval = 0

@@ -228,6 +228,8 @@ final class VisitController: ObservableObject {
     /// The first fix more than `GADSettings.artworkVisitedMeters` from the geofence of
     /// `arrivedStopID`; `nil` while the visitor is closer.
     private var outsideArrivedSince: Date?
+    /// Holds the artwork rules after a gap in the positions (`GADSettings.positionGapSeconds`).
+    private var gapGate = PositionGapGate()
     /// Time inside the geofence of each open artwork that is not the active stop.
     private var outOfOrderDwell = GeofenceDwell()
     /// Out-of-order artworks being marked visited, or being made the current stop.
@@ -436,6 +438,28 @@ final class VisitController: ObservableObject {
         scheduleDone(id, after: 0, cause: cause)
     }
 
+    /// The map session has a new position. After a gap the artwork rules wait for a position that
+    /// confirms it (`PositionGapGate`), and the time beyond `artworkVisitedMeters` and the time near
+    /// the geofence start again: a time that ran before the gap does not end at the confirming
+    /// position.
+    func positionArrived(_ coordinate: ProximiioCoordinate, at time: Date = .now) {
+        let wasHolding = gapGate.isHolding
+        let outcome = gapGate.take(
+            coordinate, at: time, gapSeconds: settings.positionGapSeconds, agreeMeters: settings.positionGapAgreeMeters)
+        switch outcome {
+        case .held(let seconds):
+            outsideArrivedSince = nil
+            nearActiveSince = nil
+            if !wasHolding {
+                FieldLog.log(String(format: "position gap %.1f s: artwork rules wait for a confirming position", seconds))
+            }
+        case .confirmed:
+            FieldLog.log("position gap: confirmed · artwork rules run")
+        case .passed:
+            break
+        }
+    }
+
     /// Checks the fix against the geofences of the open artworks on the visitor's floor, and
     /// against `enteredGeofenceIDs`. Inside
     /// the active artwork's geofence: the arrival, which also covers a leg that starts inside it,
@@ -450,6 +474,8 @@ final class VisitController: ObservableObject {
             return
         }
         guard let position = session.position else { return }
+        // The first position after a gap counts for no artwork until the next one confirms it.
+        guard !gapGate.isHolding else { return }
         let point = position.coordinate.proximiio
         let level = position.floor?.level
         let activeID = navigator.activeStop?.id
