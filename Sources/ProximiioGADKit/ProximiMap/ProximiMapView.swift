@@ -53,10 +53,13 @@ public struct ProximiMapView: View {
         public static let leaveTourPrompt = Options(rawValue: 1 << 10)
         /// All four prompts.
         public static let prompts: Options = [.skipPrompt, .offRoutePrompt, .uncertainPositionPrompt, .leaveTourPrompt]
-        /// The view moves the journey on and writes it to the binding: an artwork is visited when the
-        /// visitor enters its geofence or stays at it out of order, a personalised journey is ordered
-        /// floor by floor and gallery by gallery, and a stop whose POI is deleted is skipped. Without
-        /// it only the host app's journey changes the stops, and the view writes nothing.
+        /// The view moves the journey on and writes it to the binding. An artwork is visited when the
+        /// visitor leaves it: more than `GADSettings.artworkVisitedMeters` from the border of its
+        /// geofence for `artworkVisitedSeconds`, or inside the geofence of another artwork of the
+        /// journey. The entry reports `artworkArrived` only. With `advancesOnArtworkExit` `false` the
+        /// artwork is visited `artworkAdvanceDelay` after the arrival. A personalised journey is
+        /// ordered floor by floor and gallery by gallery, and a stop whose POI is deleted is skipped.
+        /// Without it only the host app's journey changes the stops, and the view writes nothing.
         public static let progress = Options(rawValue: 1 << 3)
         /// The journey's Live Activity. The widget extension needs `ProximiioGADLiveActivity`.
         public static let liveActivity = Options(rawValue: 1 << 4)
