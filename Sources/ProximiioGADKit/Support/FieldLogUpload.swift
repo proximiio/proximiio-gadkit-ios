@@ -18,7 +18,7 @@ import UIKit
 
 public extension FieldLog {
     /// The version of the package, sent with each upload.
-    static let packageVersion = "1.76.0"
+    static let packageVersion = "1.88.0"
 
     /// Starts sending the field log to the relay-api of `binding`, with its app token. Call it once,
     /// after the host app created its `BlueiotWristbandBinding`. A second call replaces the first.
@@ -29,7 +29,11 @@ public extension FieldLog {
     /// It also writes the lines of `binding` to the log: its states, sessions, diagnostics, the
     /// relay stream and one relay position every 5 s. The relay-api links the log to the wristband
     /// through them.
+    ///
+    /// With `forgetsEndedSession` (default `true`) an ended session of `binding` becomes
+    /// `.unbound`, also while `isEnabled` is `false`.
     static func startUploading(binding: BlueiotWristbandBinding, interval: TimeInterval = 900) {
+        EndedSessionRelease.follow(binding)
         BindingFieldLog.follow(binding, logsStates: true)
         startUploading(
             relayURL: binding.configuration.relayURL.baseURL, appToken: binding.configuration.appToken, interval: interval)

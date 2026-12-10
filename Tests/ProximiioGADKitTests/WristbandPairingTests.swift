@@ -207,6 +207,27 @@ struct TrackingHealthTests {
         #expect(!TrackingMonitor.hasEnded([:]))
     }
 
+    @Test func aReleasedSessionCountsAsEnded() {
+        #expect(TrackingMonitor.isEnded(["blueiot-cloud": .unknown], released: true))
+        #expect(TrackingMonitor.isEnded([:], released: true))
+        #expect(TrackingMonitor.isEnded(["blueiot-cloud": .ended], released: false))
+        #expect(!TrackingMonitor.isEnded(["blueiot-cloud": .unknown], released: false))
+    }
+
+    @Test func everyEndReasonForgetsTheSession() {
+        let reasons: [BlueiotBindingEndReason] = [.returned, .timeout, .leftVenue, .userEnded, .staffRevoked, .expired,
+                                                  .superseded, .replaced, .sessionLost, .unknown("CLOSING")]
+        for reason in reasons {
+            #expect(EndedSessionRelease.action(for: .ended(reason), isEnabled: true) == .release(reason))
+            #expect(EndedSessionRelease.action(for: .ended(reason), isEnabled: false) == nil)
+        }
+    }
+
+    @Test func aNewSessionEndsTheRelease() {
+        #expect(EndedSessionRelease.action(for: .binding, isEnabled: true) == .clear)
+        #expect(EndedSessionRelease.action(for: .unbound, isEnabled: true) == nil)
+    }
+
     @Test func aPrivacyZoneIsNeverLost() {
         #expect(TrackingHealth.evaluate(wasEverAvailable: true, unavailableSince: now.addingTimeInterval(-3600), isPrivate: true, now: now) == .privacyZone)
         #expect(TrackingHealth.evaluate(wasEverAvailable: true, unavailableSince: nil, isPrivate: true, now: now) == .privacyZone)

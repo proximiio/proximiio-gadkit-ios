@@ -20,7 +20,8 @@
 //  time) delivers no more positions, so the SDK never reports the exit from a privacy zone. The
 //  state is then `.stoppedResponding`, not `.privacyZone` (field log 2026-11-20: a binding
 //  superseded inside a zone kept `.privacyZone` at every map start). The connection is read at
-//  the start and every 5 s.
+//  the start and every 5 s. A host app's session that the package moved to `.unbound`
+//  (`EndedSessionRelease`, 1.88.0) counts as ended too.
 //
 import Combine
 import Foundation
@@ -133,10 +134,17 @@ final class TrackingMonitor: ObservableObject {
         !connections.isEmpty && connections.values.allSatisfy { $0 == .ended }
     }
 
+    /// Whether the binding has ended: every provider's connection has ended, or the package moved
+    /// the host app's ended session to `.unbound` (`EndedSessionRelease`), after which the
+    /// connection is `unknown`. Pure; covered by tests.
+    nonisolated static func isEnded(_ connections: [String: CustomPositionProviderConnection], released: Bool) -> Bool {
+        released || hasEnded(connections)
+    }
+
     /// Reads the providers' connections and evaluates the state again.
     private func readConnections() async {
         let connections = await sdk.positionProviderConnections()
-        let isEnded = Self.hasEnded(connections)
+        let isEnded = Self.isEnded(connections, released: EndedSessionRelease.isReleased)
         if isEnded != self.isEnded {
             FieldLog.log("wristband binding ended: \(isEnded)")
             self.isEnded = isEnded

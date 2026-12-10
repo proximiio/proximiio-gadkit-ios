@@ -88,11 +88,15 @@ public extension FieldLog {
     /// a `CancellationError` left no line). A host app that binds itself calls this in place of
     /// `binding.bind(tagID:)`.
     ///
+    /// With `forgetsEndedSession` (default `true`) an ended session of `binding` becomes
+    /// `.unbound`.
+    ///
     /// - Returns: The session of the bind.
     /// - Throws: What `binding.bind(tagID:)` throws.
     @discardableResult
     static func bind(tagID: String, with binding: BlueiotWristbandBinding) async throws -> BlueiotBindingSession {
-        try await logged(tagID: tagID) { try await binding.bind(tagID: tagID) }
+        EndedSessionRelease.follow(binding)
+        return try await logged(tagID: tagID) { try await binding.bind(tagID: tagID) }
     }
 
     /// The lines of `bind(tagID:with:)` around `bind`. Covered by tests.

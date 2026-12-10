@@ -1084,6 +1084,10 @@ let session = try await FieldLog.bind(tagID: label, with: binding)
 ```
 
 - With `FieldLog.isEnabled` `false` nothing is written and nothing is sent.
+- An ended session of the binding of `startUploading(binding:)` or `bind(tagID:with:)` becomes
+  `.unbound`: when the state becomes `.ended(reason)`, the package calls `forgetLocalSession()`.
+  `stateChanges()` gives `.ended(reason)` first, then `.unbound`. This also works with `isEnabled`
+  `false`. `FieldLog.forgetsEndedSession = false` turns it off (1.88.0).
 - A chunk the relay did not accept is sent again unchanged, with the same sequence number
   (`X-Log-Seq`). The other headers are `X-Log-Install` (a random id per install), `X-Log-Platform`,
   `X-Log-App`, `X-Log-App-Build` and `X-Log-GADKit`. After `401` or `403` the uploads stop until the next
@@ -1181,6 +1185,26 @@ xcodebuild test -scheme ProximiioGADKit-Package -destination 'platform=iOS Simul
 Every version is a git tag. **Breaking** marks a change that needs a change in the host app's code or
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
+
+### 1.88.0 (2026-12-10)
+
+- An ended wristband session of the host app becomes `.unbound` (K-84). When the state of the binding
+  the host app hands to `FieldLog.startUploading(binding:)` or `FieldLog.bind(tagID:with:)` becomes
+  `.ended(reason)`, the package calls `forgetLocalSession()` on it. `stateChanges()` then gives
+  `.unbound` right after `.ended(reason)`, and `binding.state` reads `.unbound`. Every reason gets
+  it: RETURNED, TIMEOUT, LEFT_VENUE, USER_ENDED, STAFF_REVOKED, EXPIRED, SUPERSEDED, REPLACED,
+  SESSION_LOST and an unknown one. It works also while `FieldLog.isEnabled` is `false`.
+- Cause: in the UAT test of 2026-12-09 a host app did not react to a session it had restored at
+  launch and that then ended (RETURNED at the reception desk, and TIMEOUT). It kept the map and the
+  guidance on the ended session for 1 h 38 min.
+- A journey screen gets `trackingChanged(.stoppedResponding)` at once, as for `.ended`. After
+  `forgetLocalSession()` the provider's connection is `unknown`; the package counts the session as
+  ended until the binding binds again.
+- Field log: `wristband: session forgotten after ended, <REASON>`, followed by `wristband: unbound`.
+- The upload header `X-Log-GADKit` and the relay's install line name the package version again. They
+  said 1.76.0 from 1.77.0 to 1.87.0.
+- Added `FieldLog.forgetsEndedSession`, `true` by default; `false` gives the behaviour of 1.87.0.
+  `ProximiMap` is not affected: it owns its binding. No pin change.
 
 ### 1.87.0 (2026-12-05)
 
