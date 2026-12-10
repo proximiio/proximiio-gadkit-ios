@@ -1186,6 +1186,15 @@ Every version is a git tag. **Breaking** marks a change that needs a change in t
 dependencies; the entry says what to change. Entries before 1.0.0 name the types of the API before
 `ProximiMap`.
 
+### 1.88.1 (2026-12-10)
+
+- Fix: `ProximiMap` kept its ended session again. In 1.88.0 its pairing went through
+  `FieldLog.bind(tagID:with:)`, so its binding became `.unbound` after `.ended(reason)` too, and
+  `wristbandChanged` dropped the notice of the reason (SUPERSEDED, TIMEOUT). The pairing writes the
+  same field log lines and is not followed (found by the Android port, T-2055). No change for a
+  host app that calls `FieldLog.bind(tagID:with:)` or `FieldLog.startUploading(binding:)`. No pin
+  change.
+
 ### 1.88.0 (2026-12-10)
 
 - An ended wristband session of the host app becomes `.unbound` (K-84). When the state of the binding

@@ -96,7 +96,13 @@ public extension FieldLog {
     @discardableResult
     static func bind(tagID: String, with binding: BlueiotWristbandBinding) async throws -> BlueiotBindingSession {
         EndedSessionRelease.follow(binding)
-        return try await logged(tagID: tagID) { try await binding.bind(tagID: tagID) }
+        return try await logged(tagID: tagID, with: binding)
+    }
+
+    /// `bind(tagID:with:)` without `EndedSessionRelease`: the pairing of `ProximiMap` (1.88.1).
+    @discardableResult
+    internal static func logged(tagID: String, with binding: BlueiotWristbandBinding) async throws -> BlueiotBindingSession {
+        try await logged(tagID: tagID) { try await binding.bind(tagID: tagID) }
     }
 
     /// The lines of `bind(tagID:with:)` around `bind`. Covered by tests.

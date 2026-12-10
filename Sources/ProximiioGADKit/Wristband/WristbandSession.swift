@@ -180,8 +180,11 @@ extension WristbandSession: WristbandConnecting {
     /// Binds this phone to the band with `label`, as scanned or typed. The relay-api
     /// resolves every label format. The new session replaces any current one.
     /// - Throws: `BlueiotBindingError`.
+    ///
+    /// Writes the lines of `FieldLog.bind(tagID:with:)`, without its `EndedSessionRelease`:
+    /// `ProximiMap` keeps an ended session `.ended(reason)` for its wristband notices (1.88.1).
     func bind(_ label: String) async throws {
-        try await FieldLog.bind(tagID: label, with: binding)
+        try await FieldLog.logged(tagID: label, with: binding)
         self.label = label
     }
 }
